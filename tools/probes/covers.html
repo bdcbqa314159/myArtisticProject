@@ -1,0 +1,133 @@
+<meta charset=utf-8><body style=margin:0><p id=o>no verdict</p><script>
+/* EVERY STATE THAT CLAIMS THE SCREEN, SWEPT POINT BY POINT.
+ *
+ * WHY THIS EXISTS. Seven fixes to the open patchwork were verified by
+ * reading boxes — `getBoundingClientRect`, computed heights — and every
+ * one of them was wrong on a real phone. A box says what an element IS.
+ * It says nothing about what is PAINTED: an `overflow: clip` on an
+ * ancestor threw away a 200px overhang for two releases while the box
+ * cheerfully reported it, and the check believed the box.
+ *
+ * `elementFromPoint` asks the other question. It returns what is
+ * actually drawn and hit-testable at a coordinate, which folds
+ * clipping, stacking, transforms, sizing and paint into one answer. A
+ * surface that claims to cover the screen must own every point of it.
+ *
+ * So this opens each covering state in turn and sweeps a grid. The
+ * first point that is not inside the surface is reported with what was
+ * found there instead — usually the page, which is the fault being
+ * hunted.
+ */
+const f = document.createElement("iframe");
+f.width = 390; f.height = 720; f.style.border = 0; f.src = "/";
+document.body.appendChild(f);
+
+const COLUMNS = 5, ROWS = 9;
+
+function sweep(d, w, surface) {
+  const miss = [];
+  for (let r = 0; r < ROWS; r += 1) {
+    for (let c = 0; c < COLUMNS; c += 1) {
+      /* Inset by a pixel at the edges: a point exactly on the boundary
+       * is a coin toss between two elements and tells us nothing. */
+      const x = Math.max(1, Math.min(w.innerWidth - 2,
+        Math.round((c + 0.5) * w.innerWidth / COLUMNS)));
+      const y = Math.max(1, Math.min(w.innerHeight - 2,
+        Math.round((r + 0.5) * w.innerHeight / ROWS)));
+      const hit = d.elementFromPoint(x, y);
+      if (!hit || !surface.contains(hit)) {
+        /* WHAT BEAT IT, AND WITH WHAT. A surface can lose a point two
+         * ways: it is not there (geometry) or something paints over it
+         * (stacking). The z-index of whatever won, and of its nearest
+         * positioned ancestor, tells the two apart without guessing. */
+        let name = "nothing";
+        if (hit) {
+          name = hit.tagName.toLowerCase()
+            + ((hit.className || "").toString().trim()
+               ? "." + hit.className.toString().trim().split(/\s+/)[0] : "");
+          let a = hit, z = "auto";
+          while (a && a !== d.documentElement) {
+            const s = w.getComputedStyle(a);
+            if (s.position !== "static" && s.zIndex !== "auto") {
+              z = (a.className || "").toString().trim().split(/\s+/)[0]
+                || a.tagName.toLowerCase();
+              z += "/z" + s.zIndex;
+              break;
+            }
+            a = a.parentElement;
+          }
+          name += "(" + z + ")";
+        }
+        miss.push(Math.round(100 * y / w.innerHeight) + "%:" + name);
+      }
+    }
+  }
+  return miss;
+}
+
+const guard = (label, fn) => { try { return fn(); } catch (err) {
+  return [label + ":threw-" + String(err.message).replace(/[^A-Za-z0-9]+/g, "-")]; } };
+
+f.addEventListener("load", () => setTimeout(() => {
+  const d = f.contentDocument, w = f.contentWindow;
+  const out = [];
+  /* The cover is a covering state too, and at this moment it is
+   * legitimately on top of everything — the sweep found it instantly
+   * and reported the patchwork as leaking, which was true and useless.
+   * It is taken off so the states under it can be asked about. */
+  d.querySelector(".loader")?.remove();
+  d.querySelectorAll(".reveal").forEach((e) => {
+    e.style.transition = "none";
+    e.classList.add("in");
+  });
+
+  const group = d.querySelector("details.group");
+  const dossier = d.querySelector("details.dossier");
+
+  const states = [];
+  if (group) {
+    states.push(["patchwork", () => { group.open = true; },
+                 () => group.querySelector(".group-front")]);
+    states.push(["carousel", () => {
+      group.open = true;
+      const s = group.querySelector(".group-front details.shots");
+      if (s) s.open = true;
+    }, () => group.querySelector(".shots[open] > .reel")]);
+  }
+  if (dossier) {
+    states.push(["document", () => { dossier.open = true; },
+                 () => dossier.querySelector(".leaves")]);
+  }
+
+  let i = 0;
+  (function next() {
+    if (i >= states.length) {
+      say(out.join(" ") || "no-covering-states");
+      return;
+    }
+    const [label, open, find] = states[i];
+    i += 1;
+    out.push(...guard(label, () => {
+      d.querySelectorAll("details[open]").forEach((e) => { e.open = false; });
+      open();
+      return [];
+    }));
+    setTimeout(() => {
+      out.push(...guard(label, () => {
+        const surface = find();
+        if (!surface) return [label + ":missing"];
+        const r = surface.getBoundingClientRect();
+        const where = "box" + Math.round(r.width) + "x" + Math.round(r.height)
+          + "@" + Math.round(r.top)
+          + "/" + w.getComputedStyle(surface).position
+          + "/z" + w.getComputedStyle(surface).zIndex;
+        const miss = sweep(d, w, surface);
+        return [label + ":" + where
+          + ":" + (miss.length ? "LEAKS=" + miss.join(",") : "whole")];
+      }));
+      setTimeout(next, 500);
+    }, 900);
+  })();
+}, 1800));
+function say(s) { document.getElementById("o").textContent = "COVERS " + s; }
+</script>

@@ -48,8 +48,8 @@
    HOW WE CAN WORK TOGETHER             2128     140
    THE TWO PHRASES, EXCHANGING PLACES   2268      74
    THE WORK, AT THREE LEVELS            2342     978
-   THE FORM BEHIND "LET'S TALK"         3320     134
-   PRINT                                3454      40
+   THE FORM BEHIND "LET'S TALK"         3320     158
+   PRINT                                3478      40
    ---- end of contents ------------------------------------------------------ */
 
 /* ============================================================================
@@ -3450,6 +3450,30 @@ html:not(.js) .talk {
   white-space: pre-wrap;
   pointer-events: none;
 }
+
+/* THE BAR STANDS DOWN WHILE A SURFACE HAS THE SCREEN.
+   
+   Found by the point sweep in tools/probes/covers.html, which caught a
+   z-index 70 overlay losing the top of the screen to a z-index 10
+   header. The overlay's z-index is not the problem — it cannot win,
+   because an ancestor with a `transform` puts it in a stacking context
+   of its own and it can never climb out of it.
+   
+   Today it is invisible by luck: freezing the page while a patchwork is
+   open stops the sticky header sticking, so it sits at its static
+   position far above the scroll. Move a reference nearer the top of the
+   page and a reader would find the site's own bar printed across a
+   photograph.
+   
+   `visibility` rather than `display`, so nothing in the frozen page
+   shifts underneath. A reader looking at a photograph has no use for
+   the bar; Escape and the way out are how they leave. */
+html:has(.group[open]) header,
+html:has(.shots[open]) header,
+html:has(.dossier[open]) header {
+  visibility: hidden;
+}
+
 
 /* ============================================================================
    PRINT
