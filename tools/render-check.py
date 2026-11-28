@@ -1095,6 +1095,68 @@ SEE_THROUGH_ON_PURPOSE = {
 }
 
 
+def check_covers(chrome: str, out: Path, url: str) -> "list[str]":
+    """Every state that claims the screen owns every point of it.
+
+    THE LESSON THIS IS. Seven fixes to the open patchwork were verified
+    by reading boxes — `getBoundingClientRect`, computed heights — and
+    all seven were wrong on a real phone. A box says what an element IS;
+    it says nothing about what is PAINTED. An `overflow: clip` on an
+    ancestor threw away a 200px overhang for two releases while the box
+    reported it faithfully, and the check believed the box.
+
+    `elementFromPoint` asks the other question: what is actually drawn
+    and hit-testable at this coordinate. That one answer folds clipping,
+    stacking, transforms, sizing and paint together, which is why it
+    catches a class rather than an instance.
+
+    So each covering state is opened in turn and a grid is swept across
+    the viewport. Any point not inside the surface is a leak, and what
+    was found there instead is usually the page — which is the fault.
+
+    WHAT IT STILL CANNOT SEE: the strip a phone browser paints below the
+    viewport it reports. No browser here has one. That is held by the
+    rule in check_full_screen_surfaces instead — nothing covering the
+    screen may be `position: fixed` — and the two together are the
+    guard.
+    """
+    (out / "_covers.html").write_text(probe("covers"), encoding="utf-8")
+    said = dom(chrome, url + "/_covers.html", 500, 900, budget=30000)
+    said = only_the_verdict(said)
+    found = re.search(r"COVERS ([^<]*)", said)
+    if not found:
+        return ["covers: the probe returned no verdict"]
+
+    bad = []
+    seen = []
+    for word in found.group(1).split():
+        label, _, rest = word.partition(":")
+        seen.append(label)
+        where, _, rest = rest.partition(":") if rest.startswith("box") else ("", "", rest)
+        if rest == "whole":
+            continue
+        if rest.startswith("LEAKS="):
+            bad.append(
+                f"covers: the open {label} does not own the whole screen. "
+                f"These points are something else: {rest[6:]} ({where}). A "
+                f"surface that "
+                f"covers the screen must answer at every point of it — "
+                f"whatever is found instead is what a reader sees through the "
+                f"gap")
+        elif rest == "missing":
+            bad.append(f"covers: the {label} never appeared, so nothing was "
+                       f"swept for it")
+        else:
+            bad.append(f"covers: the {label} could not be swept — {rest}")
+
+    for wanted in ("patchwork", "carousel", "document"):
+        if wanted not in seen:
+            bad.append(f"covers: the {wanted} was never reached, so its "
+                       f"coverage is unmeasured and this check is quieter "
+                       f"than it looks")
+    return bad
+
+
 def check_full_screen_surfaces(site_css: str) -> "list[str]":
     """Every surface that covers the screen obeys the same two rules.
 
@@ -2078,6 +2140,7 @@ def main() -> int:
             problems += check_reach(chrome, out, url)
             site_css = Path("static/css/site.css").read_text(encoding="utf-8")
             problems += check_full_screen_surfaces(site_css)
+            problems += check_covers(chrome, out, url)
             problems += check_shape_css(site_css)
             problems += check_takes_turns(site_css)
             problems += check_marks_declared(site_css)
