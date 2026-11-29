@@ -68,6 +68,28 @@ by hand before trusting a change that touches layout.
 
 It skips cleanly, with exit 0, on a machine without a simulator.
 
+### What a phone's viewport actually does
+
+Measured on the device, because none of it is true in a desktop browser:
+
+- The page is told its viewport is **641px** tall — `innerHeight` and
+  `clientHeight` agree — while the screen shows content **below** that line.
+  The browser paints a strip it never mentions and fills it with the page's own
+  scrolling content. That is why the site looks continuous under the toolbar.
+- A `position: fixed` element is **never drawn in that strip**. It is pinned to
+  the viewport the page was given, so it stops at the top of it and whatever is
+  behind shows through. No height reaches past the end of the world an element
+  was handed.
+- `lvh` is not the layout viewport. On that phone `lvh` 793, `svh` 641, and
+  `inset: 0` on a fixed element resolved to 641 — the one number the toolbar
+  moves.
+
+Two checks hold the consequences, and carry the reasoning where it can be read
+next to the rule: `check_full_screen_surfaces` refuses `position: fixed` on
+anything that covers the screen, and `check_covers` sweeps each covering surface
+point by point with `elementFromPoint` — asking what is painted rather than what
+a box claims.
+
 ## Layout
 
 ```
