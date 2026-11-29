@@ -27,6 +27,7 @@ become errors and the build stops.
 
 import re
 import markers
+import newsite
 import subprocess
 import sys
 from pathlib import Path
@@ -356,6 +357,31 @@ def main() -> int:
                         f"{rel} contains a protected term ({t!r}) — this "
                         "repository is public"
                     )
+
+    # ---- WHOSE SITE IS THIS ------------------------------------------
+    # The engine is meant to be copied: a client starts a repository of
+    # their own from it and deploys to their own address. Three values
+    # in config.toml decide whose site it is, and all three arrive
+    # carrying the template's. A copy deployed without changing them
+    # publishes under somebody else's URL — the one mistake here the
+    # public can see.
+    #
+    # So the configured address is checked against the repository this
+    # will actually deploy from. `tools/newsite.py --write` sets it.
+    here = newsite.remote()
+    if here:
+        expected = newsite.pages_url(*here)
+        configured = ""
+        for line in (ROOT / "config.toml").read_text(encoding="utf-8").splitlines():
+            if line.startswith("base_url"):
+                configured = line.split("=", 1)[1].strip().strip('"').rstrip("/")
+                break
+        if configured and configured != expected.rstrip("/"):
+            problems.append(
+                f"base_url is {configured!r} but this repository deploys to "
+                f"{expected!r}. A copy that keeps the template's address "
+                f"publishes somebody else's site under somebody else's name — "
+                f"run `python3 tools/newsite.py --write`")
 
     # ---- WHAT THE PAGE CAN BE ASKED TO SET ---------------------------
     # The same rule the studio panel applies as a value is typed, asked
