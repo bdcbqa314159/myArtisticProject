@@ -39,17 +39,17 @@
    MOTION                               1536      62
    WIDER                                1598      51
    THE LOADER                           1649      96
-   THE MENU, BELOW THE BREAKPOINT       1745      46
-   OFFSETS                              1791     173
-   OFFSETS, SECOND ATTEMPT              1964      31
-   CENTRED SECTION HEADINGS             1995      40
-   FULL-BLEED PHOTOGRAPHS               2035      34
-   BOTH BUTTONS, AND TIME TO SEE THEM   2069      59
-   HOW WE CAN WORK TOGETHER             2128     140
-   THE TWO PHRASES, EXCHANGING PLACES   2268      74
-   THE WORK, AT THREE LEVELS            2342     978
-   THE FORM BEHIND "LET'S TALK"         3320     141
-   PRINT                                3461      40
+   THE MENU, BELOW THE BREAKPOINT       1745      68
+   OFFSETS                              1813     173
+   OFFSETS, SECOND ATTEMPT              1986      31
+   CENTRED SECTION HEADINGS             2017      40
+   FULL-BLEED PHOTOGRAPHS               2057      34
+   BOTH BUTTONS, AND TIME TO SEE THEM   2091      59
+   HOW WE CAN WORK TOGETHER             2150     140
+   THE TWO PHRASES, EXCHANGING PLACES   2290      74
+   THE WORK, AT THREE LEVELS            2364     978
+   THE FORM BEHIND "LET'S TALK"         3342     141
+   PRINT                                3483      40
    ---- end of contents ------------------------------------------------------ */
 
 /* ============================================================================
@@ -1756,8 +1756,30 @@ html.tinting * {
 
 @media (max-width: 49.9375rem) {
   .menu[open] > .links {
-    position: fixed;
-    inset: 0;
+    /* NOT FIXED, FOR THE SAME REASON AS EVERY OTHER SURFACE.
+
+       Measured on a phone: the page is told its viewport is 641px tall,
+       `clientHeight` agrees, and the screen shows content below that
+       line anyway — a strip the browser paints and fills with the
+       page's own scrolling content. A fixed element is never drawn
+       there, so the page shows beneath it. That cost a week on the
+       patchwork before anybody measured it.
+
+       This one is anchored to the header instead of to the scroll
+       position, because it cannot leave it: the panel is the
+       <details>'s own child and the <summary> beside it is the Close
+       button, so moving it in the DOM would break the control and the
+       disclosure that works without JavaScript. The header is sticky,
+       which is positioned, so `top: 0` here is the top of the bar and
+       the panel hangs a full screen below it.
+
+       `100lvh`, not `100%`: the height must not be the viewport the
+       toolbar keeps changing. */
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 100lvh;
     z-index: 50;
     display: grid;
     align-content: center;

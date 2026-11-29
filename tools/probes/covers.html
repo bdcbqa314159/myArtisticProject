@@ -24,7 +24,13 @@ document.body.appendChild(f);
 
 const COLUMNS = 5, ROWS = 9;
 
-function sweep(d, w, surface) {
+/* `owner` is the component the surface belongs to — the <details> that
+ * holds it. A point may legitimately hit a control of the same
+ * component sitting over the surface: the menu's Close button does
+ * exactly that, deliberately, and reporting it as a leak would be
+ * reporting the design. Anything OUTSIDE the component is the page
+ * showing through, which is the fault being hunted. */
+function sweep(d, w, surface, owner) {
   const miss = [];
   for (let r = 0; r < ROWS; r += 1) {
     for (let c = 0; c < COLUMNS; c += 1) {
@@ -35,7 +41,8 @@ function sweep(d, w, surface) {
       const y = Math.max(1, Math.min(w.innerHeight - 2,
         Math.round((r + 0.5) * w.innerHeight / ROWS)));
       const hit = d.elementFromPoint(x, y);
-      if (!hit || !surface.contains(hit)) {
+      if (!hit || surface.contains(hit) || (owner && owner.contains(hit))) continue;
+      {
         /* WHAT BEAT IT, AND WITH WHAT. A surface can lose a point two
          * ways: it is not there (geometry) or something paints over it
          * (stacking). The z-index of whatever won, and of its nearest
@@ -87,16 +94,27 @@ f.addEventListener("load", () => setTimeout(() => {
   const states = [];
   if (group) {
     states.push(["patchwork", () => { group.open = true; },
-                 () => group.querySelector(".group-front")]);
+                 () => group.querySelector(".group-front"), () => group]);
     states.push(["carousel", () => {
       group.open = true;
       const s = group.querySelector(".group-front details.shots");
       if (s) s.open = true;
-    }, () => group.querySelector(".shots[open] > .reel")]);
+    }, () => group.querySelector(".shots[open] > .reel"), () => group]);
   }
+  /* The menu is the fourth surface that takes the screen, and the one
+   * nobody had looked at — it was allowlisted as known exposure rather
+   * than measured. Below the breakpoint its panel covers everything;
+   * above it, the links are an inline row and there is no surface, so
+   * the sweep only asks when the panel is actually full screen. */
+  const menu = d.querySelector("details.menu");
+  if (menu && w.innerWidth < 800) {
+    states.push(["menu", () => { menu.open = true; },
+                 () => menu.querySelector(".links"), () => menu]);
+  }
+
   if (dossier) {
     states.push(["document", () => { dossier.open = true; },
-                 () => dossier.querySelector(".leaves")]);
+                 () => dossier.querySelector(".leaves"), () => dossier]);
   }
 
   let i = 0;
@@ -105,7 +123,7 @@ f.addEventListener("load", () => setTimeout(() => {
       say(out.join(" ") || "no-covering-states");
       return;
     }
-    const [label, open, find] = states[i];
+    const [label, open, find, owns] = states[i];
     i += 1;
     out.push(...guard(label, () => {
       d.querySelectorAll("details[open]").forEach((e) => { e.open = false; });
@@ -121,7 +139,7 @@ f.addEventListener("load", () => setTimeout(() => {
           + "@" + Math.round(r.top)
           + "/" + w.getComputedStyle(surface).position
           + "/z" + w.getComputedStyle(surface).zIndex;
-        const miss = sweep(d, w, surface);
+        const miss = sweep(d, w, surface, owns ? owns() : null);
         return [label + ":" + where
           + ":" + (miss.length ? "LEAKS=" + miss.join(",") : "whole")];
       }));
