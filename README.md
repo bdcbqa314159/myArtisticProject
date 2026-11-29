@@ -47,6 +47,49 @@ If a brief ever does ask for that, the upgrade path is marked in
 
 ---
 
+
+## Asking WebKit as well
+
+`npm test` drives headless Chrome. A week went into a fault that only
+appeared in Mobile Safari — a photograph cut short by the browser's own
+toolbar — and six fixes were "verified" by the one engine that could not
+reproduce it.
+
+```sh
+npm run phone              # the covering surfaces, in the iOS Simulator
+python3 tools/phone.py --list
+python3 tools/phone.py edges
+```
+
+It runs the probes in `tools/probes/` against Mobile Safari and reports what
+they say. It is **not** part of `npm test`: CI has no simulator, and a check
+that cannot run in CI pretending to be one is how a suite starts lying. Run it
+by hand before trusting a change that touches layout.
+
+It skips cleanly, with exit 0, on a machine without a simulator.
+
+### What a phone's viewport actually does
+
+Measured on the device, because none of it is true in a desktop browser:
+
+- The page is told its viewport is **641px** tall — `innerHeight` and
+  `clientHeight` agree — while the screen shows content **below** that line.
+  The browser paints a strip it never mentions and fills it with the page's own
+  scrolling content. That is why the site looks continuous under the toolbar.
+- A `position: fixed` element is **never drawn in that strip**. It is pinned to
+  the viewport the page was given, so it stops at the top of it and whatever is
+  behind shows through. No height reaches past the end of the world an element
+  was handed.
+- `lvh` is not the layout viewport. On that phone `lvh` 793, `svh` 641, and
+  `inset: 0` on a fixed element resolved to 641 — the one number the toolbar
+  moves.
+
+Two checks hold the consequences, and carry the reasoning where it can be read
+next to the rule: `check_full_screen_surfaces` refuses `position: fixed` on
+anything that covers the screen, and `check_covers` sweeps each covering surface
+point by point with `elementFromPoint` — asking what is painted rather than what
+a box claims.
+
 ## Layout
 
 ```
