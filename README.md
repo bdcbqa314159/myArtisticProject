@@ -48,6 +48,34 @@ If a brief ever does ask for that, the upgrade path is marked in
 ---
 
 
+## Starting a site from this
+
+The engine is meant to be copied. A client starts a repository of their own
+from it, drops their own material in, and deploys to their own address —
+without the two sets of rights getting mixed up.
+
+1. **Use this repository as a template** on GitHub, into a repo of the client's
+   own. Nothing of theirs is in here: `_ref/`, `_dropin/`, `_local/`, `static/video/`,
+   `static/fonts/`, the logo and share images and every PDF are ignored, by
+   design and with reasons written in `.gitignore`.
+2. **Point the copy at itself**:
+
+   ```sh
+   python3 tools/newsite.py            # says what it would change
+   python3 tools/newsite.py --write
+   ```
+
+   It reads the new repository from the git remote and writes the base URL, the
+   title and the author link. It refuses to run in this repository, so the
+   original cannot be renamed by accident. The launch gate refuses to go live
+   while the address still belongs to somebody else.
+3. **Put the real material in** through `_dropin/` — `python3 tools/dropin.py`.
+4. **LICENSE and NOTICE stay exactly as they are.** They are the terms the copy
+   is held under, not decoration: the engine remains the author's, the client's
+   creative assets and the designer's visual identity remain theirs, and NOTICE
+   is what says so. A copy that drops them is a copy with no licence at all.
+
+
 ## Asking WebKit as well
 
 `npm test` drives headless Chrome. A week went into a fault that only
