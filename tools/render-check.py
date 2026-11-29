@@ -1078,14 +1078,6 @@ FIXED_ON_PURPOSE = {
              "and it holds no photograph.",
     ".loader": "the cover, which is up before there is a scroll position to "
                "park at.",
-    ".menu[open] > .links": "KNOWN EXPOSURE, NOT YET CONVERTED. The menu "
-        "panel has the same fault as the patchwork did: fixed, so the page "
-        "will show in the strip beneath it when the toolbar is out. It is "
-        "not a one-line change because the panel lives inside a `position: "
-        "sticky` header, which would become the containing block for an "
-        "absolute child — the panel has to move in the DOM first. Nobody "
-        "has reported it; it is written down here so it is not mistaken "
-        "for a surface that is fine.",
 }
 
 SEE_THROUGH_ON_PURPOSE = {
@@ -1149,7 +1141,7 @@ def check_covers(chrome: str, out: Path, url: str) -> "list[str]":
         else:
             bad.append(f"covers: the {label} could not be swept — {rest}")
 
-    for wanted in ("patchwork", "carousel", "document"):
+    for wanted in ("patchwork", "carousel", "document", "menu"):
         if wanted not in seen:
             bad.append(f"covers: the {wanted} was never reached, so its "
                        f"coverage is unmeasured and this check is quieter "
