@@ -27,7 +27,7 @@ import { reduced } from "./reduced.js";
 import { startMotion, prepareMotion, exchangePhrases, photographsDrift, showTheRelease, softWhileMoving } from "./motion.js";
 import { syncBar, WIDE, markCurrentSection, closeMenuOnNavigate, keepOneAddress, tintOnTheWayIn } from "./nav.js";
 import { closeTheCarousel, sharpenOnOpen, placeTheLights, levelTheCarousels } from "./work.js";
-import { warmTheRest, warmWhatIsNear, askAgainForWhatFailed } from "./photographs.js";
+import { warmTheRest, warmWhatIsNear, warmWhatIsShown, askAgainForWhatFailed } from "./photographs.js";
 /* ---- blocks arrive on scroll -----------------------------------------
  * In two halves, and the split matters.
  *
@@ -146,6 +146,7 @@ start("closing the carousel", closeTheCarousel);
 start("the bigger copies", sharpenOnOpen);
 start("asking again for what failed", askAgainForWhatFailed);
 start("warming the rest", warmTheRest);
+start("warming what opens", warmWhatIsShown);
 start("warming what is near", warmWhatIsNear);
 start("keeping one address", keepOneAddress);
 start("the photographs drifting", photographsDrift);
