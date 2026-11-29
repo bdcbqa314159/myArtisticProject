@@ -47,6 +47,27 @@ If a brief ever does ask for that, the upgrade path is marked in
 
 ---
 
+
+## Asking WebKit as well
+
+`npm test` drives headless Chrome. A week went into a fault that only
+appeared in Mobile Safari — a photograph cut short by the browser's own
+toolbar — and six fixes were "verified" by the one engine that could not
+reproduce it.
+
+```sh
+npm run phone              # the covering surfaces, in the iOS Simulator
+python3 tools/phone.py --list
+python3 tools/phone.py edges
+```
+
+It runs the probes in `tools/probes/` against Mobile Safari and reports what
+they say. It is **not** part of `npm test`: CI has no simulator, and a check
+that cannot run in CI pretending to be one is how a suite starts lying. Run it
+by hand before trusting a change that touches layout.
+
+It skips cleanly, with exit 0, on a machine without a simulator.
+
 ## Layout
 
 ```
