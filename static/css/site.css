@@ -48,8 +48,8 @@
    HOW WE CAN WORK TOGETHER             2128     140
    THE TWO PHRASES, EXCHANGING PLACES   2268      74
    THE WORK, AT THREE LEVELS            2342     978
-   THE FORM BEHIND "LET'S TALK"         3320     158
-   PRINT                                3478      40
+   THE FORM BEHIND "LET'S TALK"         3320     141
+   PRINT                                3461      40
    ---- end of contents ------------------------------------------------------ */
 
 /* ============================================================================
@@ -3432,23 +3432,6 @@ html:not(.js) .talk {
 
 @media (prefers-reduced-motion: reduce) {
   .talk input, .talk textarea { transition: none; }
-}
-
-/* TEMPORARY — the readout used by ?measure=1. Delete with
-   static/js/measure.js. Top of the screen on purpose: the browser's own
-   toolbar sits at the bottom and would cover it. */
-#measure {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 99999;
-  background: #000;
-  color: #0f0;
-  font: 13px/1.35 ui-monospace, monospace;
-  padding: 6px 8px;
-  white-space: pre-wrap;
-  pointer-events: none;
 }
 
 /* THE BAR STANDS DOWN WHILE A SURFACE HAS THE SCREEN.
