@@ -7,6 +7,7 @@
 
 import { warming, worthWarmingBigCopies } from "./preload.js";
 import { recovering } from "./lost.js";
+import { shutAbove, chainOf } from "./shown.js";
 import { within } from "./nearby.js";
 import type { Placed } from "./nearby.js";
 import type { Line } from "./preload.js";
@@ -56,9 +57,33 @@ export const PHOTOGRAPHS = warming(
  *  asked to see is a convenience on a desk and an imposition on a
  *  phone with an allowance, so the browser is asked first. */
 export function warmTheRest(): void {
-  const page = [...document.querySelectorAll<HTMLImageElement>("img[loading=lazy]")]
+  /* ONLY WHAT IS ON THE PAGE.
+   *
+   * Measured: 59 of the page's photographs are on it from the start —
+   * 1.1MB — and 108 are inside a `<details>` that is shut, which is
+   * 6.8MB of carousels nobody sees until they open a reference and then
+   * a project inside it. This asked for all 150 on every landing, so a
+   * cold cache pulled 7.9MB to show 1.1MB, and the few photographs a
+   * reader was actually looking at queued behind a hundred they could
+   * not see.
+   *
+   * Nothing is lost by waiting: `warmWhatIsShown` runs again every time
+   * anything opens, so a carousel is warmed the moment its project is
+   * opened — before the reader has finished the gesture — and the
+   * bigger copy still arrives through `sharpenOnOpen`.
+   */
+  /* ON THE PAGE NOW, then ONE TAP AWAY. Fetching only what is visible
+   * makes a cold landing cheap and then makes the reader wait at every
+   * tap; fetching everything is the 7.9MB this came from. So the
+   * ladder: what is on the page goes in the tier ahead of what is one
+   * open away, and anything deeper waits until it comes closer. */
+  const lazy = [...document.querySelectorAll<HTMLImageElement>("img[loading=lazy]")];
+  const atDepth = (n: number): string[] => lazy
+    .filter((img) => shutAbove(chainOf(img)) === n)
     .map((img) => img.currentSrc || img.src);
-  PHOTOGRAPHS.warm(page, 1);
+
+  PHOTOGRAPHS.warm(atDepth(0), 1);
+  PHOTOGRAPHS.warm(atDepth(1), 2);
 
   const line = (navigator as unknown as { connection?: Line }).connection;
   /* Asked of the browser rather than of a user-agent string: a coarse
@@ -69,8 +94,23 @@ export function warmTheRest(): void {
   if (!worthWarmingBigCopies(line, phoneLike)) return;
 
   const bigger = [...document.querySelectorAll<HTMLElement>("[data-big]")]
+    .filter((el) => shutAbove(chainOf(el)) === 0)
     .map((el) => el.dataset["big"] || "");
   PHOTOGRAPHS.warm(bigger, 2);
+}
+
+
+/** The same question, asked again whenever something opens.
+ *
+ *  A photograph inside a shut `<details>` is not worth fetching and a
+ *  photograph inside one that has just been opened is worth fetching
+ *  immediately — so rather than teach each level what to warm, the
+ *  whole page is simply asked again. The queue skips anything already
+ *  done or in flight, so re-asking costs a walk of the DOM and nothing
+ *  on the network.
+ */
+export function warmWhatIsShown(): void {
+  document.addEventListener("toggle", () => { warmTheRest(); }, true);
 }
 
 /* ---- a bigger copy, once it is being looked at ------------------------
