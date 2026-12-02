@@ -48,6 +48,16 @@ If a brief ever does ask for that, the upgrade path is marked in
 ---
 
 
+## Taking one live
+
+[`LAUNCH.md`](LAUNCH.md) is the checklist, in the order it has to happen: making
+this a template, starting a site from it, the gate that refuses `live = true`
+while anything is missing, and the four things no machine here can answer.
+
+It also says what is already machine-checked and should not be re-verified by
+hand — `npm test` is 39 checks, and the ones that matter have been put through
+mutation testing.
+
 ## Starting a site from this
 
 The engine is meant to be copied. A client starts a repository of their own

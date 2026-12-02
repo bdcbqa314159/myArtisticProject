@@ -19,6 +19,7 @@ It catches a specific and recurring class of mistake, which is worth
 more than it costs.
 """
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -420,20 +421,69 @@ def duplicate_rules() -> "list[str]":
     return dupes
 
 
+def runbook_still_works() -> "list[str]":
+    """Every command LAUNCH.md tells someone to run, exists.
+
+    A runbook is read under pressure by somebody who is not going to
+    stop and check whether a tool was renamed six months ago. The
+    classic way for one to fail is quietly: the steps stay, the repo
+    moves, and the first person to follow it discovers that at the
+    worst moment.
+
+    So the commands are checked against the repository. Nothing here
+    judges whether the STEPS are right — only that what they tell you
+    to type still exists.
+    """
+    book = ROOT / "LAUNCH.md"
+    if not book.exists():
+        return ["LAUNCH.md is gone, and it is the checklist a launch is run "
+                "from — if it was moved, this check has to move with it"]
+
+    text = book.read_text(encoding="utf-8")
+    missing = []
+
+    for tool in sorted(set(re.findall(r"python3 (tools/[a-z_\-]+\.py)", text))):
+        if not (ROOT / tool).exists():
+            missing.append(f"LAUNCH.md says to run `{tool}`, which is not here")
+
+    scripts = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["scripts"]
+    for script in sorted(set(re.findall(r"npm run ([a-z\-]+)", text))):
+        if script not in scripts:
+            missing.append(f"LAUNCH.md says `npm run {script}`, which "
+                           f"package.json does not define")
+
+    # And the flags, because a tool that exists with a flag that does not
+    # is the same dead end one line later.
+    for tool, flag in sorted(set(re.findall(r"python3 (tools/[a-z_\-]+\.py) (--[a-z]+)", text))):
+        path = ROOT / tool
+        if path.exists() and flag not in path.read_text(encoding="utf-8"):
+            missing.append(f"LAUNCH.md says `{tool} {flag}`, and that tool "
+                           f"never mentions {flag}")
+    return missing
+
+
 def main() -> int:
     problems = []
     dupes = duplicate_rules()
     unrun = unrun_checks()
     misplaced = print_rules_come_last()
+    runbook = runbook_still_works()
     for name, rel, pattern, expected, why in INVARIANTS:
         found = len(re.findall(pattern, read(rel)))
         if found != expected:
             problems.append((name, rel, found, expected, why))
 
-    if not problems and not dupes and not unrun and not misplaced:
+    if not problems and not dupes and not unrun and not misplaced and not runbook:
         print(f"\n  invariants: {len(INVARIANTS)} hold, no selector defined "
               f"twice, and npm test runs what the workflow runs\n")
         return 0
+
+    if runbook:
+        print("\n  THE LAUNCH CHECKLIST POINTS AT SOMETHING THAT IS NOT THERE\n")
+        for r in runbook:
+            print(f"    - {r}")
+        print("      It is read under pressure by somebody who will not stop to")
+        print("      check whether a tool was renamed.\n")
 
     if misplaced:
         print("\n  THE STYLESHEET ENDS IN THE WRONG PLACE\n")
@@ -455,7 +505,7 @@ def main() -> int:
         print("      how an edit stops applying and nobody can say why.\n")
 
     if not problems:
-        return 1 if (dupes or unrun or misplaced) else 0
+        return 1 if (dupes or unrun or misplaced or runbook) else 0
 
     print("\n  INVARIANT BROKEN\n")
     for name, rel, found, expected, why in problems:
