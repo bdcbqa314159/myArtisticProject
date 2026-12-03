@@ -21,6 +21,7 @@ import re
 import sys
 from pathlib import Path
 
+import toml_read
 from objects import blocks
 
 from . import surgery as s
@@ -249,14 +250,14 @@ def attach_showreel(filename: str, raw: bytes) -> str:
 def remove_showreel() -> str:
     """Take the film off, and its poster with it."""
     _, fm, _ = s.front(s.CONTENT.read_text(encoding="utf-8"))
-    current = re.search(r'^video\s*=\s*"([^"]*)"', fm, re.M)
-    poster = re.search(r'^poster\s*=\s*"([^"]*)"', fm, re.M)
-    if not (current and current.group(1)):
+    current = toml_read.value(fm, "video")
+    poster = toml_read.value(fm, "poster")
+    if not current:
         raise s.Refused("there is no showreel to remove")
 
     s.write_front_field("video", "")
     message = s.write_front_field("poster", "")
-    for rel in (current.group(1), poster.group(1) if poster else ""):
+    for rel in (current, poster):
         if rel:
             f = s.ROOT / "static" / rel
             if f.is_file():

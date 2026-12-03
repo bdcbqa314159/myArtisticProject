@@ -68,6 +68,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import dropin_samples as samples
+import toml_read
 
 ROOT = Path(__file__).resolve().parent.parent
 DROPIN = ROOT / "_dropin"
@@ -154,8 +155,7 @@ def _replace_dossier(concept: int, slug: str, pages: int, alt: str) -> str:
 
     for at, end, body in reversed(blocks):
         if re.search(rf"^concept\s*=\s*{concept}\s*$", body, re.M):
-            found = re.search(r'^id\s*=\s*"([^"]*)"', body, re.M)
-            superseded = found.group(1) if found else ""
+            superseded = toml_read.value(body, "id")
             text = text[:at] + text[end:]
 
     entry = (f"[[extra.dossier]]\n"

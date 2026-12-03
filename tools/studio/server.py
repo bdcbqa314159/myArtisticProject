@@ -37,6 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import toml_read                                          # noqa: E402
 from objects import LOCKED, SCHEMA, blocks, front_matter  # noqa: E402
 from edit import surgery  # noqa: E402
 from edit import (CONFIG_FIELDS, MAX_IMAGE, TEXT_FIELDS,  # noqa: E402
@@ -103,14 +104,7 @@ def field_row(value: str, required: bool, what: str, name: str,
 
 def config_value(section: str, key: str) -> str:
     text = surgery.CONFIG.read_text(encoding="utf-8")
-    header = re.search(rf"^\[{re.escape(section)}\]\s*$", text, re.M)
-    if not header:
-        return ""
-    rest = text[header.end():]
-    nxt = re.search(r"^\[", rest, re.M)
-    block = rest[: nxt.start()] if nxt else rest
-    found = re.search(rf'^{re.escape(key)}\s*=\s*"([^"]*)"', block, re.M)
-    return found.group(1) if found else ""
+    return toml_read.value(toml_read.section(text, section), key)
 
 
 def text_values() -> "dict[str, str]":

@@ -60,6 +60,8 @@ import struct
 import sys
 from pathlib import Path
 
+import toml_read
+
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config.toml"
 FONTS = ROOT / "static" / "fonts"
@@ -166,8 +168,7 @@ def stack(which: str) -> str:
     rest = text[start + len("[extra.theme]"):]
     nxt = rest.find("\n[")
     block = rest if nxt == -1 else rest[:nxt]
-    found = re.search(rf'^\s*{which}\s*=\s*"([^"]*)"', block, re.M)
-    return found.group(1).strip() if found else ""
+    return toml_read.value(block, which)
 
 
 def family(which: str) -> str:

@@ -29,6 +29,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import toml_read
+
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE_REPO = "bdcbqa314159/myArtisticProject"
 
@@ -83,10 +85,11 @@ def main() -> int:
     for field, value in (("base_url", url),
                          ("title", repo),
                          ("author_url", f"https://github.com/{owner}")):
-        found = re.search(rf'(?m)^{field}\s*=\s*"([^"]*)"', text)
-        if not found:
-            continue
-        if found.group(1) == value:
+        # The pattern is shared, the match is not: this splices the new
+        # value in by offset, so it needs `.start()` and `.end()` and
+        # cannot go through `toml_read.value`.
+        found = re.search(toml_read.quoted(field), text, re.M)
+        if not found or found.group(1) == value:
             continue
         changes.append((field, found.group(1), value))
         text = text[:found.start()] + f'{field} = "{value}"' + text[found.end():]

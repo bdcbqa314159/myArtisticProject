@@ -38,7 +38,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 # Reading TOML is shared — see tools/toml_read.py for why.
-from toml_read import value as value_in, front_matter, flag  # noqa: E402
+from toml_read import (value as value_in, values as values_in,  # noqa: E402
+                       section as section_of, front_matter, flag, present)
 from pdfmake import jpeg_size                                # noqa: E402
 
 
@@ -58,8 +59,7 @@ def main() -> int:
     entries = re.findall(r"\[\[extra\.work\]\](.*?)(?=\n\[\[|\Z)", fm, re.S)
     unverified = []
     for e in entries:
-        found_name = re.search(r'name\s*=\s*"([^"]*)"', e)
-        name = found_name.group(1) if found_name else "?"
+        name = value_in(e, "name") or "?"
         if re.search(r"verified\s*=\s*false", e):
             unverified.append(name)
             continue
@@ -67,14 +67,8 @@ def main() -> int:
         # the record has to say when it was checked and against what —
         # otherwise "verified" means nothing and the gate it opens is
         # worth nothing either.
-        # Read to strings here rather than carried as match objects. The
-        # date check below reads `when` again, and nothing in a chain of
-        # `if missing: … elif …` tells a reader — or a type checker —
-        # that it cannot be None by then.
-        found_when = re.search(r'verified_on\s*=\s*"([^"]*)"', e)
-        found_what = re.search(r'evidence\s*=\s*"([^"]*)"', e)
-        when = found_when.group(1).strip() if found_when else ""
-        what = found_what.group(1).strip() if found_what else ""
+        when = value_in(e, "verified_on")
+        what = value_in(e, "evidence")
 
         missing = []
         if not when:
@@ -103,8 +97,7 @@ def main() -> int:
         problems.append(f"{len(entries)} work entries; the brief names six")
 
     # --- the contact address ---------------------------------------------
-    email = re.search(r'^email\s*=\s*"([^"]*)"', cfg, re.M)
-    address = email.group(1) if email else ""
+    address = value_in(cfg, "email")
     if not address:
         problems.append("no contact address configured")
     elif re.search(r"example\.(com|org)|@example|placeholder|todo|xxx", address, re.I):
@@ -123,20 +116,20 @@ def main() -> int:
     for who, block in re.findall(
         r"\[extra\.social\.(\w+)\](.*?)(?=\n\[|\n# ----|\Z)", cfg, re.S
     ):
-        name = (re.search(r'name\s*=\s*"([^"]*)"', block) or [None, who])[1]
-        url = (re.search(r'url\s*=\s*"([^"]*)"', block) or [None, ""])[1]
+        name = value_in(block, "name") or who
+        url = value_in(block, "url")
         if not url:
             problems.append(f"{name} link not configured (config.toml, extra.social)")
             continue
         if not url.startswith("https://"):
             problems.append(f"{name} link is not https: {url}")
         for field in ("mark", "mark_dark"):
-            f = (re.search(rf'{field}\s*=\s*"([^"]*)"', block) or [None, ""])[1]
-            if not f:
+            mark = value_in(block, field)
+            if not mark:
                 problems.append(f"{name} has no {field} configured")
-            elif not (ROOT / "static" / "img" / "brand" / f).exists():
+            elif not (ROOT / "static" / "img" / "brand" / mark).exists():
                 problems.append(
-                    f"{name} is linked but static/img/brand/{f} is missing — "
+                    f"{name} is linked but static/img/brand/{mark} is missing — "
                     "download it from the owner's own brand page (see NOTICE)"
                 )
 
@@ -149,9 +142,8 @@ def main() -> int:
                         ("concept", "extra.concepts"), ("pillar", "extra.about_pillars")):
         for i, block in enumerate(re.findall(rf"\[\[{re.escape(array)}\]\](.*?)(?=\n\[\[|\n# ----|\Z)", fm, re.S), 1):
             if "To be written" in block:
-                name = re.search(r'name\s*=\s*"([^"]*)"', block)
                 problems.append(
-                    f"{kind} {i} ({name.group(1) if name else '?'}) is still "
+                    f"{kind} {i} ({value_in(block, 'name') or '?'}) is still "
                     "the placeholder the studio created — write it or remove it"
                 )
 
@@ -165,8 +157,8 @@ def main() -> int:
     # film. `preload="none"` means the browser fetches nothing until
     # someone presses play, so with no poster the showreel is a black
     # box — worse than the honest empty slot it replaced.
-    video = (re.search(r'^video\s*=\s*"([^"]*)"', fm, re.M) or [None, ""])[1]
-    poster = (re.search(r'^poster\s*=\s*"([^"]*)"', fm, re.M) or [None, ""])[1]
+    video = value_in(fm, "video")
+    poster = value_in(fm, "poster")
     if video:
         if not (ROOT / "static" / video).exists():
             problems.append(f"showreel: static/{video} does not exist")
@@ -187,9 +179,8 @@ def main() -> int:
     # with a working form and no key is a page collecting enquiries into
     # nothing, and the first anyone knows is a client saying they never
     # heard back.
-    key = re.search(r'\[extra\.contact_form\.real\][^\[]*?access_key\s*=\s*"([^"]*)"',
-                    cfg, re.S)
-    if not (key and key.group(1).strip()):
+    key = value_in(section_of(cfg, "extra.contact_form.real"), "access_key")
+    if not key:
         problems.append(
             "Let's talk has no destination: [extra.contact_form.real] "
             "access_key is empty, so a message sent from the live page "
@@ -222,9 +213,9 @@ def main() -> int:
     # are 1000px, which is why this reads as a warning on the demo and
     # will clear when the real photography goes in.
     small = []
-    for name in re.findall(r'(?m)^file\s*=\s*"([^"]+)"', fm):
+    for name in values_in(fm, "file"):
         where = ROOT / "content" / name
-        if not where.exists():
+        if not name or not where.exists():
             continue
         try:
             # (width, height, components) — the third is not a length.
@@ -281,7 +272,7 @@ def main() -> int:
     # --- the saveable contact ---------------------------------------------
     # Offered on the page only when a name is configured, so the failure
     # being guarded is the opposite one: a card promised and missing.
-    if re.search(r'^vcard_name\s*=\s*"(?!")', cfg, re.M) and not (ROOT / "static" / "contact.vcf").exists():
+    if value_in(cfg, "vcard_name") and not (ROOT / "static" / "contact.vcf").exists():
         problems.append(
             "vcard_name is set but static/contact.vcf is missing "
             "(python3 tools/vcard.py)"
@@ -310,15 +301,13 @@ def main() -> int:
     # Not SAYING so is how one sits there for a month, named and
     # invisible, with nobody able to tell whether the page is wrong or
     # the work simply has not arrived.
-    have_photos = {m.group(1) for m in
-                   re.finditer(r'^project\s*=\s*"([^"]*)"', fm, re.M)}
+    have_photos = set(values_in(fm, "project"))
     waiting = []
     for block in re.findall(r"\[\[extra\.project\]\](.*?)(?=\n\[\[|\Z)", fm, re.S):
-        got = re.search(r'^id\s*=\s*"([^"]*)"', block, re.M)
-        if got and got.group(1) not in have_photos:
-            name = re.search(r'^name\s*=\s*"([^"]*)"', block, re.M)
-            waiting.append(f"{got.group(1)}"
-                           + (f" ({name.group(1)})" if name else ""))
+        got = value_in(block, "id")
+        if got and got not in have_photos:
+            name = value_in(block, "name")
+            waiting.append(got + (f" ({name})" if name else ""))
     if waiting:
         problems.append(
             f"{len(waiting)} project(s) with no photograph yet, so the page "
@@ -327,10 +316,9 @@ def main() -> int:
 
     # --- concepts stay marked as in development ---------------------------
     for block in re.findall(r"\[\[extra\.concepts\]\](.*?)(?=\n\[\[|\Z)", fm, re.S):
-        if not re.search(r"^status\s*=\s*\"", block, re.M):
-            name = re.search(r'name\s*=\s*"([^"]*)"', block)
+        if not present(block, "status"):
             problems.append(
-                f"concept without a status: {name.group(1) if name else '?'} "
+                f"concept without a status: {value_in(block, 'name') or '?'} "
                 "— a concept must never read as a delivered commission"
             )
 
@@ -353,9 +341,9 @@ def main() -> int:
             ["git", "ls-files"], cwd=ROOT, capture_output=True, text=True
         ).stdout.split()
         for rel in tracked:
-            f = ROOT / rel
+            path = ROOT / rel
             try:
-                body = f.read_text(encoding="utf-8")
+                body = path.read_text(encoding="utf-8")
             except (UnicodeDecodeError, OSError):
                 continue                      # images and the like
             for t in terms:
