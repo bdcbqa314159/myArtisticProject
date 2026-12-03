@@ -423,6 +423,44 @@ def duplicate_rules() -> "list[str]":
     return dupes
 
 
+def toml_read_is_the_only_reader() -> "list[str]":
+    r"""Nobody has gone back to hand-rolling `key = "…"`.
+
+    `tools/toml_read.py` exists because four tools each wrote that regex
+    and "agreed with each other only by coincidence". The extraction was
+    then left unfinished for months: two tools used it while ten went on
+    hand-rolling, in twenty-three places and eleven distinct patterns.
+    Nine were not anchored, which matters — `name\s*=` matches the tail
+    of `vcard_name`, and twenty-two key names in this project are the
+    tail of another key.
+
+    A docstring asking people to use the helper is not a mechanism. This
+    is: a new `key\s*=\s*"` regex anywhere under tools/ fails the build
+    and the message says where the reader lives.
+
+    WHAT IS ALLOWED. `toml_read.py` itself, and the writers — the studio
+    panel's surgery and `newsite.py` splice by byte offset to keep the
+    comments, so they need the match and not the value. They take the
+    PATTERN from `toml_read.quoted()`, which is the part worth sharing.
+    """
+    allowed = {"tools/toml_read.py"}
+    pattern = re.compile(r"""re\.(?:search|findall|finditer|match)\(\s*r?f?['"]"""
+                         r"""[^'"]*[a-z_}]\\s\*=\\s\*\\?["]""")
+    bad = []
+    for path in sorted(ROOT.glob("tools/**/*.py")):
+        rel = path.relative_to(ROOT).as_posix()
+        if rel in allowed:
+            continue
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if pattern.search(line):
+                bad.append(
+                    f"{rel}:{n} reads a TOML value with its own regex. Use "
+                    f"`toml_read.value` / `values` / `present`, or "
+                    f"`toml_read.quoted(key)` if you need the match itself"
+                )
+    return bad
+
+
 def no_key_in_the_demo_slot() -> "list[str]":
     """A key filled in for a local test, and then committed by accident.
 
@@ -510,15 +548,24 @@ def main() -> int:
     misplaced = print_rules_come_last()
     runbook = runbook_still_works()
     leaked = no_key_in_the_demo_slot()
+    retyped = toml_read_is_the_only_reader()
     for name, rel, pattern, expected, why in INVARIANTS:
         found = len(re.findall(pattern, read(rel)))
         if found != expected:
             problems.append((name, rel, found, expected, why))
 
-    if not (problems or dupes or unrun or misplaced or runbook or leaked):
+    if not (problems or dupes or unrun or misplaced or runbook or leaked
+            or retyped):
         print(f"\n  invariants: {len(INVARIANTS)} hold, no selector defined "
               f"twice, and npm test runs what the workflow runs\n")
         return 0
+
+    if retyped:
+        print("\n  A TOML VALUE IS BEING READ WITH A FRESH REGEX\n")
+        for line in retyped:
+            print(f"    - {line}")
+        print("      That helper exists because these drifted apart once "
+              "already.\n")
 
     if leaked:
         print("\n  A CONTACT FORM KEY IS ABOUT TO BE PUBLISHED\n")
@@ -552,7 +599,8 @@ def main() -> int:
         print("      how an edit stops applying and nobody can say why.\n")
 
     if not problems:
-        return 1 if (dupes or unrun or misplaced or runbook or leaked) else 0
+        return 1 if (dupes or unrun or misplaced or runbook or leaked
+                     or retyped) else 0
 
     print("\n  INVARIANT BROKEN\n")
     for name, rel, found, expected, why in problems:
