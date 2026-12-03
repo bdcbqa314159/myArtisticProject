@@ -128,9 +128,8 @@ looking at the new deploy, add anything to the URL: `…/?fresh=1`.
 
 ## What is already machine-checked, and does not belong on this list
 
-Do not re-verify these by hand. `npm test` runs 39 checks, and the ones that
-matter have been put through mutation testing — the check is broken on purpose
-and must fail.
+Do not re-verify these by hand. The ones that matter have been put through
+mutation testing — the check is broken on purpose and must fail.
 
 - Every covering surface owns the whole screen, point by point (`check_covers`)
 - None of them is `position: fixed` — it cannot paint into the strip a phone
@@ -140,6 +139,14 @@ and must fail.
 - The warming queue fetches what is on the page, then what is one tap away:
   0.8MB on a cold landing rather than 7.4MB
 - No protected term, and no licensed typeface, in any tracked file
+- No original photograph reaches the published output — the page serves crops,
+  and an original is derivable from a crop's filename (`publish-check.py`)
+- The privacy notice does not contradict the site: a form exists or it does
+  not, the policy permits a destination or it does not, and whoever receives
+  what a visitor types is named (`legal-check.py`)
+- The form can reach the address it posts to — the page's own policy used to
+  forbid it (`csp-check.py`)
+- No contact-form key is committed to the demo slot
 - The studio panel refuses anything that would produce a page that cannot build
 - The committed JavaScript matches `src/`
 - The French page has the same shape as the English one

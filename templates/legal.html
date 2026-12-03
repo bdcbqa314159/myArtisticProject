@@ -1,6 +1,7 @@
 {% if config.extra.live %}{% set_global id = config.extra.real %}
 {% else %}{% set_global id = config.extra.demo %}{% endif %}
 {% set L = config.extra.legal %}
+{% set F = config.extra.contact_form %}
 <!doctype html>
 <html lang="{{ lang }}">
 <head>
@@ -65,23 +66,45 @@
     </p>
 
     <h3>Privacy</h3>
-    {# Every sentence below is a statement about what this site actually
-       does, checked against what it actually loads. It is short because
-       the site is simple, and it must be re-read if that ever stops
-       being true — adding an analytics tag or an embedded video makes
-       most of this false. #}
+    {# EVERY SENTENCE BELOW IS A CLAIM ABOUT WHAT THIS SITE DOES WITH
+       SOMEONE'S DATA, and two of them were false in public for weeks.
+
+       It said "There is no form. The contact link opens your own mail
+       application" — written when that was true, and never re-read
+       after the form was built. And it said "the page is not permitted
+       to send data anywhere", which WAS true, because `connect-src`
+       read `'none'` and so the form could not deliver. Fixing the form
+       turned a correct sentence into a false one.
+
+       Neither is the kind of thing a client finds by looking at their
+       own site: it is small print on a second page, and it reads
+       plausibly either way. So it is checked now —
+       `tools/legal-check.py` compares these claims against the built
+       page and the policy it carries, and fails the build when they
+       disagree. A sentence here is a thing to be verified, not a thing
+       to be written once. #}
     <p class="muted">This site sets no cookies and uses no analytics.</p>
     <p class="muted">
       It loads nothing from anyone else: no third-party scripts, fonts,
       maps or embedded players. Everything the page needs is served from
-      this domain, and the page is not permitted to send data anywhere —
-      a restriction written into the page itself as a Content Security
-      Policy, not merely a promise.
+      this domain — a restriction written into the page itself as a
+      Content Security Policy, not merely a promise.
     </p>
     <p class="muted">
-      There is no form. The contact link opens your own mail application
-      with the address filled in; nothing is sent through this site, and
-      this site never sees what you write.
+      That same policy permits the page to send data to exactly one
+      address and nothing else: the contact form is handled by
+      <a href="{{ F.processor_url }}">{{ F.processor_name }}</a>, who
+      forward it to the publisher by email. What you type is what is
+      sent — the address you give, the subject, and the message — and
+      nothing is added to it.
+    </p>
+    <p class="muted">
+      {{ F.processor_name }} state that they do not store submissions,
+      that their servers are in the United States, and that their own
+      server logs may contain personal data and are deleted every two
+      months. So using the form means your message crosses to the United
+      States on its way. Writing to the publisher's own address instead
+      does not.
     </p>
     <p class="muted">
       Like any website, the host records technical logs when a page is

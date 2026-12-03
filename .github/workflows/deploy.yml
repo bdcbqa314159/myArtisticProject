@@ -84,6 +84,18 @@ jobs:
       # the browser answers by refusing to run it at all.
       - run: python3 tools/csp-check.py      # every inline script is named by the policy
 
+      # Also after the build, and for the same reason: the published
+      # directory IS the attack surface of a static site, because the
+      # only way to leak from one is to put a file in it. This refuses
+      # an original photograph in the output.
+      - run: python3 tools/publish-check.py
+
+      # What the page tells a visitor about their own data, checked
+      # against what the page does with it. Two sentences in the privacy
+      # notice were false in public for weeks, and one of them became
+      # false because a fix elsewhere was correct.
+      - run: python3 tools/legal-check.py
+
       # The only check here that runs the page rather than reading it.
       # Uses the runner's own Chrome — no dependency, nothing installed.
       - run: python3 tools/render-check.py
