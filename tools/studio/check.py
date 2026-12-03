@@ -15,7 +15,6 @@ the site from a text box is not an editor, it is a hazard.
 Runs against a COPY. The real content file is never touched.
 """
 
-import importlib.util
 import re
 import shutil
 import sys
@@ -53,6 +52,107 @@ def read(name: str) -> str:
 
 
 SERVER = "\n".join([read("server.py")] + [read(name) for name in PAGES])
+
+
+def _object_after(text: str, at: int) -> "str | None":
+    """The `{...}` starting at `at`, brace-matched. None if it never closes.
+
+    Brace-matched rather than matched by regex because every interesting
+    call spans lines and contains nested objects — `[^}]*` stops at the
+    first inner brace and silently describes half the call.
+    """
+    if at >= len(text) or text[at] != "{":
+        return None
+    depth = 0
+    for i in range(at, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[at:i + 1]
+    return None
+
+
+def _no_comments(js: str) -> str:
+    """The page with its JavaScript comments blanked out.
+
+    They are full of colons and commas — "the header is
+    `data:<type>;base64,`" sits inside one of the very object literals
+    read below — and a parser that counts punctuation without doing this
+    reads the prose as keys.
+    """
+    js = re.sub(r"/\*.*?\*/", " ", js, flags=re.S)
+    return re.sub(r"(?m)^\s*//.*$", " ", js)
+
+
+def _top_level_keys(body: str) -> "set[str]":
+    """The keys of one object literal, not its values.
+
+    Split on top-level commas, then take what is before the first
+    colon. Taking anything before a comma instead counted `project:
+    reel` as sending both `project` and `reel` — the value read as a
+    shorthand key.
+    """
+    depth, pieces, word = 0, [], ""
+    for ch in body[1:-1]:
+        if ch in "{[(":
+            depth += 1
+        elif ch in "}])":
+            depth -= 1
+        if depth == 0 and ch == ",":
+            pieces.append(word)
+            word = ""
+            continue
+        word += ch
+    pieces.append(word)
+
+    keys = set()
+    for piece in pieces:
+        name = piece.split(":", 1)[0].strip()     # `{alt}` is shorthand
+        if re.fullmatch(r"[a-z_]+", name):
+            keys.add(name)
+    return keys
+
+
+def routes_sent(page: str) -> "dict[str, set[str]]":
+    """Each route the panel posts to, and the keys it puts in the body."""
+    page = _no_comments(page)
+    found: "dict[str, set[str]]" = {}
+    for call in re.finditer(r'(?:send|post)\("/([a-z-]+)",\s*', page):
+        route = call.group(1)
+        body = _object_after(page, call.end())
+        if body is None:
+            # Loud rather than absent: a call this cannot read is a
+            # route this check is not covering, and silence there is
+            # how a check comes to mean nothing.
+            found.setdefault(route, set()).add("unreadable-call")
+            continue
+        found.setdefault(route, set()).update(_top_level_keys(body))
+    return found
+
+
+def keys_read(source: str, route: str) -> "set[str] | None":
+    """The body keys the server reads inside its branch for `route`.
+
+    None when there is no branch at all, which is a different fault
+    from a branch that reads the wrong names.
+
+    ANCHORED ON THE BRANCH, not on the route name. `route ==
+    "showreel"` first appears in the size cap above the chain —
+    `168 * 1024 * 1024 if route == "showreel"` — so matching the name
+    alone sliced from there to the end and reported every key in every
+    branch, identically, for two different routes. It looked like a
+    check finding faults and was a check reading the wrong text.
+    """
+    start = re.search(rf'(?m)^[ \t]*(?:el)?if route == "{re.escape(route)}":',
+                      source)
+    if not start:
+        return None
+    rest = source[start.end():]
+    nxt = re.search(r'(?m)^[ \t]*(?:elif route == |else:)', rest)
+    return set(re.findall(r'body\.get\("([a-z_]+)"',
+                          rest[: nxt.start()] if nxt else rest))
 
 
 def without_portfolio(page: str) -> str:
@@ -595,7 +695,7 @@ def main() -> int:
             f"TEXT_FIELDS — for anything not rendered on the page, that "
             f"list is the only way in"
         )
-    ok(ONLY_AS_A_REPLY <= listed,
+    ok(listed >= ONLY_AS_A_REPLY,
        "the form's replies are on no page and now on no list either — "
        "there is no way left to reword a single one of them")
 
@@ -618,6 +718,32 @@ def main() -> int:
     ok("box.showModal()" in SERVER,
        "the panel no longer opens the message box, so the twelve words "
        "inside it are marked and unreachable")
+
+    # ---- the two halves agree about what is being sent ------------------
+    #
+    # The panel is a browser talking to a local server over JSON, which
+    # means the key names are a contract written twice and enforced
+    # nowhere. `/showreel` and `/dossier` sent `file` carrying a whole
+    # data URL while the server read `data` expecting bare base64 — so a
+    # film and a document could not be attached, and the only symptom
+    # was the panel saying something had gone wrong.
+    #
+    # `ruff`'s F821 caught the other half of that bug, because the
+    # server read those keys off a name it did not have. This catches the
+    # half a linter cannot see: both sides defined, neither agreeing.
+    for route, sent in sorted(routes_sent(read("panel.html")).items()):
+        read_here = keys_read(read("server.py"), route)
+        if read_here is None:
+            bad.append(f"/{route} is sent by the panel and the server has no "
+                       f"branch for it")
+            continue
+        for key in sorted(sent - read_here):
+            bad.append(f"/{route}: the panel sends {key!r} and the server "
+                       f"never reads it")
+        for key in sorted(read_here - sent):
+            bad.append(f"/{route}: the server reads {key!r} and the panel "
+                       f"never sends it")
+        points += 1
 
     if bad:
         print("\n  THE STUDIO PANEL\n")

@@ -12,7 +12,6 @@ vCard 3.0 rather than 4.0 — 4.0 is the better spec and iOS and Android
 are both happier with 3.0, which is the only test that counts here.
 """
 
-import re
 import sys
 from pathlib import Path
 

@@ -9,10 +9,8 @@ knows what may appear in a stylesheet. The panel never writes CSS.
 """
 from __future__ import annotations
 
-import os
 import re
 import sys
-from pathlib import Path
 
 from . import surgery as s
 

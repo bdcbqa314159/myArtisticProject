@@ -19,6 +19,7 @@ what generates OBJECTS.md. One definition, three consumers.
 """
 
 import base64
+import contextlib
 import html
 import urllib.error
 import urllib.parse
@@ -281,7 +282,8 @@ def launch_section() -> str:
         [sys.executable, str(ROOT / "tools" / "content-check.py")],
         capture_output=True, text=True,
     ).stdout
-    blocking = [l.strip()[2:] for l in gate.splitlines() if l.strip().startswith("- ")]
+    blocking = [line.strip()[2:] for line in gate.splitlines()
+                if line.strip().startswith("- ")]
     listed = "".join(f"<li>{html.escape(b)}</li>" for b in blocking)
 
     standing = (
@@ -450,7 +452,8 @@ class Panel(http.server.BaseHTTPRequestHandler):
         # locked, not a door to a new room. Everything that reads or
         # writes the content still needs the token.
         if self.path == "/site" or self.path.startswith("/site/"):
-            return self.proxy(self.path[len("/site"):] or "/")
+            self.proxy(self.path[len("/site"):] or "/")
+            return
 
         if not self.path.startswith(f"/{TOKEN}"):
             # Not a 403: an unauthorised reader should not learn that the
@@ -548,23 +551,31 @@ class Panel(http.server.BaseHTTPRequestHandler):
                     str(body.get("value", "")),
                 )
             elif route == "dossier-remove":
-                message = remove_dossier(int(form.get("concept", "0")))
+                message = remove_dossier(int(body.get("concept", "0")))
 
             elif route == "showreel-remove":
                 message = remove_showreel()
 
+            # A film and a document arrive the same way every other file
+            # does: `data`, bare base64, decoded here. These three read
+            # `form` for a while, which is not a name this function has —
+            # so the film slot, the document slot and removing a document
+            # raised NameError, were caught by the branch below, and told
+            # whoever pressed them only that something had gone wrong.
+            # Nothing noticed, because nothing arrives through these
+            # slots until handover. `ruff`'s F821 found all three.
             elif route == "showreel":
                 message = attach_showreel(
-                    form.get("filename", ""),
-                    form.get("file", b""),
+                    str(body.get("filename", "")),
+                    base64.b64decode(str(body.get("data", "")), validate=True),
                 )
 
             elif route == "dossier":
                 message = attach_dossier(
-                    int(form.get("concept", "0")),
-                    form.get("filename", ""),
-                    form.get("file", b""),
-                    form.get("alt", ""),
+                    int(body.get("concept", "0")),
+                    str(body.get("filename", "")),
+                    base64.b64decode(str(body.get("data", "")), validate=True),
+                    str(body.get("alt", "")),
                 )
 
             elif route == "attach":
@@ -632,10 +643,11 @@ def main() -> int:
     server = http.server.HTTPServer(("127.0.0.1", port), Panel)
     if len(sys.argv) <= 1:
         webbrowser.open(url)
-    try:
+    # Ctrl-C is how this is meant to end. Nothing to clean up: the panel
+    # holds no state of its own, and every writer commits or rolls back
+    # before it returns.
+    with contextlib.suppress(KeyboardInterrupt):
         server.serve_forever()
-    except KeyboardInterrupt:
-        pass
     return 0
 
 

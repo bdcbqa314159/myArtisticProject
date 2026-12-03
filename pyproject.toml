@@ -1,0 +1,84 @@
+# Python tooling. There is no Python package here — this file exists
+# because it is where ruff and mypy look.
+#
+# WHY THIS ARRIVED LATE. The Python was written as though a linter were
+# running: 39 suppressions, each by rule code (`E402`, `BLE001`, `F401`,
+# `N802`, `A003`), and none of the things a linter usually finds — no
+# bare `except`, no mutable default argument, no `shell=True`, no
+# wildcard import. The habit was there and nothing preserved it.
+#
+# Then it was run, and F821 found three dead routes in the studio panel:
+# `showreel`, `dossier` and `dossier-remove` all read a name the
+# function does not have, so attaching a film, attaching a document and
+# removing one raised `NameError` and told whoever pressed them only
+# that something had gone wrong. Nothing arrives through those slots
+# until handover, which is why it had gone unnoticed, and is exactly
+# when it would have been found the hard way.
+
+[tool.ruff]
+target-version = "py39"
+line-length = 88
+src = ["tools"]
+
+[tool.ruff.lint]
+# BUGS, NOT STYLE. Every family here can catch something that behaves
+# wrong at runtime; the ones that only rearrange text are left out, so
+# that a red run means something.
+#
+# Deliberately NOT selected:
+#   E501  line too long — 41 lines exceed 88, mostly URLs and messages
+#         that do not read better folded. Turn on in a commit of its own.
+#   UP    pyupgrade — would unquote 58 annotations like `"list[str]"`.
+#         Correct on 3.9, but a 58-line diff belongs nowhere near a
+#         change that fixes behaviour.
+#   D     docstrings — this codebase has more prose than most, and a
+#         rule about its shape would argue with it.
+select = [
+    "F",      # pyflakes: undefined names, unused imports. Found the bug.
+    "E4",     # imports
+    "E7",     # statement-level mistakes
+    "E9",     # syntax and IO errors
+    "W6",     # deprecated and invalid escapes — `\s` in a plain string
+    "B",      # bugbear: mutable defaults, `zip` without strict, …
+    "BLE",    # blind except, which this codebase already marks by hand
+    "A",      # shadowing a builtin
+    "N",      # naming
+    "RET",    # returns that disagree with each other
+    "SIM",    # simplifications that remove a branch, not just characters
+    "C4",     # comprehensions that allocate for nothing
+]
+
+ignore = [
+    # `Refused` is the name the whole panel raises and catches, and it
+    # reads correctly in both places: `except Refused` is what the
+    # server does when an edit is rejected. `RefusedError` would be
+    # worse English for no gain.
+    "N818",
+    # A fixed table declared inside the function that uses it, named in
+    # capitals so a reader knows it never changes: `FOUNDRY`, `BANDS`,
+    # `BY_A_VERB`, `ONLY_AS_A_REPLY`. Lowercasing them would say the
+    # opposite of what is true, and moving them to module scope would
+    # separate each from the only check that reads it.
+    "N806",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# The tools import from `tools/` and `tools/studio/` after extending
+# sys.path, which has to happen before the import. There is no way to
+# write that with imports at the top.
+"tools/**/*.py" = ["E402"]
+# Re-exports: the package's job is to put these names in one place.
+"tools/studio/edit/__init__.py" = ["F401"]
+
+[tool.mypy]
+python_version = "3.9"
+files = ["tools"]
+# Nothing here ships as a library and nothing has stubs — the question
+# worth asking is whether this code is consistent with itself.
+ignore_missing_imports = true
+# Honest about where it stands: these are the defaults plus nothing.
+# The code carries return annotations on 247 of 270 functions, so the
+# ratchet to `disallow_untyped_defs` is close — but it is a separate
+# decision and a separate commit.
+warn_unused_ignores = true
+warn_redundant_casts = true

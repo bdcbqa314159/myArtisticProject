@@ -35,7 +35,6 @@ ROOT = Path(__file__).resolve().parent.parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import markers                                              # noqa: E402
-import objects                                              # noqa: E402
 
 
 CONTENT = ROOT / "content" / "_index.md"

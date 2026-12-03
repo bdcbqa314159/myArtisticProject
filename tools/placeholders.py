@@ -100,7 +100,7 @@ def fetch() -> int:
         try:
             with urllib.request.urlopen(url, timeout=30) as r:
                 data = r.read()
-        except Exception as exc:                      # offline, or Picsum down
+        except Exception as exc:          # noqa: BLE001 - offline, or Picsum down
             print(f"    failed: {exc}")
             continue
         # A truncated download that still "succeeds" would be a broken

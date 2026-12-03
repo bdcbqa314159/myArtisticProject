@@ -80,8 +80,8 @@ def main() -> int:
     global checks
     face = a_woff2()
 
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = Path(tmp)
+    with tempfile.TemporaryDirectory() as made:
+        tmp = Path(made)
         fonts.FONTS = tmp / "fonts"
         fonts.SHEET = tmp / "css" / "fonts.css"
         fonts.CONFIG = tmp / "config.toml"

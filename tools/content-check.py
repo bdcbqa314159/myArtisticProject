@@ -58,8 +58,8 @@ def main() -> int:
     entries = re.findall(r"\[\[extra\.work\]\](.*?)(?=\n\[\[|\Z)", fm, re.S)
     unverified = []
     for e in entries:
-        name = re.search(r'name\s*=\s*"([^"]*)"', e)
-        name = name.group(1) if name else "?"
+        found_name = re.search(r'name\s*=\s*"([^"]*)"', e)
+        name = found_name.group(1) if found_name else "?"
         if re.search(r"verified\s*=\s*false", e):
             unverified.append(name)
             continue
@@ -67,12 +67,19 @@ def main() -> int:
         # the record has to say when it was checked and against what —
         # otherwise "verified" means nothing and the gate it opens is
         # worth nothing either.
-        when = re.search(r'verified_on\s*=\s*"([^"]*)"', e)
-        what = re.search(r'evidence\s*=\s*"([^"]*)"', e)
+        # Read to strings here rather than carried as match objects. The
+        # date check below reads `when` again, and nothing in a chain of
+        # `if missing: … elif …` tells a reader — or a type checker —
+        # that it cannot be None by then.
+        found_when = re.search(r'verified_on\s*=\s*"([^"]*)"', e)
+        found_what = re.search(r'evidence\s*=\s*"([^"]*)"', e)
+        when = found_when.group(1).strip() if found_when else ""
+        what = found_what.group(1).strip() if found_what else ""
+
         missing = []
-        if not (when and when.group(1).strip()):
+        if not when:
             missing.append("verified_on")
-        if not (what and what.group(1).strip()):
+        if not what:
             missing.append("evidence")
         if missing:
             problems.append(
@@ -80,9 +87,9 @@ def main() -> int:
                 + " and no ".join(missing)
                 + " — a flag without a record is not a verification"
             )
-        elif not re.match(r"^\d{4}-\d{2}-\d{2}$", when.group(1).strip()):
+        elif not re.match(r"^\d{4}-\d{2}-\d{2}$", when):
             problems.append(
-                f"{name}: verified_on is {when.group(1)!r}, expected YYYY-MM-DD"
+                f"{name}: verified_on is {when!r}, expected YYYY-MM-DD"
             )
 
     if unverified:
@@ -435,8 +442,8 @@ def main() -> int:
 
     if leaks:
         print("\n  PROTECTED TERMS IN TRACKED FILES — do not commit\n")
-        for l in leaks:
-            print(f"    - {l}")
+        for leak in leaks:
+            print(f"    - {leak}")
         print()
         return 1
 

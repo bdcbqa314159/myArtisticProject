@@ -17,7 +17,6 @@ Runs against a copy. The real content file is never touched.
 """
 
 import contextlib
-import importlib.util
 import io
 import shutil
 import sys

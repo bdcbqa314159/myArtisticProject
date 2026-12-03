@@ -29,7 +29,6 @@ import shutil
 import socketserver
 import subprocess
 import sys
-from typing import Optional
 import tempfile
 import threading
 from pathlib import Path
@@ -90,7 +89,7 @@ def probe(name: str) -> str:
     parses them where they lie.
 
     One thing to know if you move them again: the escaping is the
-    trap. `\\s` inside a Python string is `\s` by the time the
+    trap. `\\s` inside a Python string is `\\s` by the time the
     browser sees it, so copying the SOURCE characters writes the
     escaping twice — which it did, and two probes came back reporting
     a broken page. Extracted through `ast`, which knows the difference.
@@ -2108,9 +2107,10 @@ def main() -> int:
             print(build.stderr[-800:])
             return 1
 
-        handler = lambda *a, **k: http.server.SimpleHTTPRequestHandler(
-            *a, directory=str(out), **k
-        )
+        def handler(*a, **k):
+            return http.server.SimpleHTTPRequestHandler(
+                *a, directory=str(out), **k)
+
         socketserver.TCPServer.allow_reuse_address = True
         server = socketserver.TCPServer(("127.0.0.1", PORT), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()

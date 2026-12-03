@@ -35,7 +35,6 @@ from __future__ import annotations
 import http.server
 import json
 import re
-import shutil
 import socketserver
 import subprocess
 import sys

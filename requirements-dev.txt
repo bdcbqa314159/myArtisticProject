@@ -1,0 +1,13 @@
+# The two tools that read the Python. Pinned, because an unpinned linter
+# turns somebody else's release into a red build on a morning when
+# nothing here changed.
+#
+# Nothing in this file is needed to BUILD or PREVIEW the site. The whole
+# arrangement — Zola, the committed JavaScript, the studio panel on the
+# standard library — stays installable with nothing but Python. These are
+# for whoever edits the tools.
+#
+#     python3 -m pip install -r requirements-dev.txt
+#
+ruff==0.17.6
+mypy==1.19.1

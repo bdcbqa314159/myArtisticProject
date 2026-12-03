@@ -97,10 +97,10 @@ def pages_in(path: Path) -> int:
         why = first[0] if first else "no reason given"
         raise Rejected(f"a PDF parser could not read that file: {why}")
 
-    fields = dict(
-        (k.strip(), v.strip())
-        for k, _, v in (line.partition(":") for line in out.stdout.splitlines())
-        if _)
+    fields = {
+        k.strip(): v.strip()
+        for k, sep, v in (line.partition(":") for line in out.stdout.splitlines())
+        if sep}
 
     if fields.get("Encrypted", "no").lower().startswith("yes"):
         raise Rejected("that PDF is encrypted, so its pages cannot be read")

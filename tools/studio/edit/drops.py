@@ -17,7 +17,6 @@ they know what it shows.
 """
 from __future__ import annotations
 
-import os
 import re
 import sys
 from pathlib import Path
@@ -310,7 +309,9 @@ def attach_dossier(concept: int, filename: str, raw: bytes, alt: str) -> str:
             pages = render_pdf(dropped, slug, s.ROOT / "content")
         except PdfRejected as no:
             # The checker's words, not ours. It is the thing that looked.
-            raise s.Refused(str(no))
+            # `from no` keeps the original in the traceback the panel's
+            # terminal prints, while the browser still gets only `no`.
+            raise s.Refused(str(no)) from no
 
     # Replace whatever this concept had.
     #

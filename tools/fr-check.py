@@ -266,8 +266,8 @@ def scaffold() -> int:
             skip_until = end
             if is_list(raw):
                 out.append(f"{name} = {rebuild_list(key, name, raw, pick)}")
-            elif quoted(raw) is not None:
-                out.append(f'{name} = "{pick(key, name, quoted(raw))}"')
+            elif (said := quoted(raw)) is not None:
+                out.append(f'{name} = "{pick(key, name, said)}"')
             else:
                 out.append(f"{name} = {raw}")
             continue

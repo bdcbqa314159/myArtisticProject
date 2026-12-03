@@ -41,7 +41,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+
+      # ruff and mypy read the 12,600 lines of Python the site is built
+      # and checked with. Pinned in requirements-dev.txt: an unpinned
+      # linter turns somebody else's release into a red build on a
+      # morning when nothing here changed. `tools/lint.py` skips with a
+      # message where they are not installed, which is why they are
+      # installed HERE — this is the run that has to be able to fail.
+      - run: python3 -m pip install --disable-pip-version-check -r requirements-dev.txt
+
       - run: ./tools/js-is-current.sh        # the committed JS matches src/
+      - run: python3 tools/lint.py           # ruff and mypy over tools/
       - run: python3 tools/embedded-js-check.py  # the scripts written inside other files parse
       - run: node tools/words-check.mjs      # a headline survives being split
       - run: node tools/drift-check.mjs      # the parallax arithmetic holds

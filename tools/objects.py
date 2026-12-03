@@ -231,7 +231,7 @@ def check() -> int:
     projects = blocks(fm, "extra.project")
     references = blocks(fm, "extra.work")
 
-    seen = {}
+    seen: "dict[str, int]" = {}
     for i, project in enumerate(projects, 1):
         name = project.get("id", "").strip()
         if name and name in seen:
@@ -244,12 +244,12 @@ def check() -> int:
             seen[name] = i
 
         where = project.get("reference", "").strip()
-        if where:
-            if not where.isdigit() or not 1 <= int(where) <= len(references):
-                problems.append(
-                    f"project {i} ({name or '?'}): reference {where!r} is not "
-                    f"one of the {len(references)} there are"
-                )
+        if where and (not where.isdigit()
+                      or not 1 <= int(where) <= len(references)):
+            problems.append(
+                f"project {i} ({name or '?'}): reference {where!r} is not "
+                f"one of the {len(references)} there are"
+            )
 
     # THE CAPS. Five projects on a fridge and five photographs in a
     # project — fewer is fine, more is not. The patchwork shows one
@@ -282,7 +282,7 @@ def check() -> int:
     # gap where a page should be, and neither announces itself.
     concepts = blocks(fm, "extra.concepts")
     dossiers = blocks(fm, "extra.dossier")
-    claimed = {}
+    claimed: "dict[str, int]" = {}
     for i, doc in enumerate(dossiers, 1):
         slug = doc.get("id", "").strip()
         where = doc.get("concept", "").strip()

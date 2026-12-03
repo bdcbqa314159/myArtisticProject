@@ -27,6 +27,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 def _load(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        # The tool being tested is not where this expects it. Said
+        # plainly, because the alternative is an AttributeError on
+        # `None` and a traceback about importlib.
+        raise SystemExit(f"\n  cannot load {name} from {path} — if the tool "
+                         f"moved, this check has to move with it\n")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
