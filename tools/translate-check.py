@@ -27,6 +27,7 @@ import json
 import os
 import socketserver
 import sys
+from typing import Any
 import tempfile
 import threading
 import urllib.parse
@@ -35,14 +36,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 _spec = importlib.util.spec_from_file_location("tr", ROOT / "tools" / "translate.py")
-tr = importlib.util.module_from_spec(_spec)
+if _spec is None or _spec.loader is None:
+    raise SystemExit("\n  cannot load tools/translate.py — if it moved, this "
+                     "check has to move with it\n")
+# Loaded by path rather than imported, so its module-level paths can be
+# pointed at a temporary tree below. `Any` because the attributes this
+# then sets (`ROOT`, `ENV`) are the point of doing it this way, and no
+# static type can describe a module being reconfigured.
+tr: "Any" = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(tr)
 
 SEEN: "list[dict]" = []
 REPLY = {"code": 200}
 
 
-class Stand_in(http.server.BaseHTTPRequestHandler):
+class StandIn(http.server.BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         length = int(self.headers.get("Content-Length", "0"))
         body = self.rfile.read(length).decode("utf-8")
@@ -120,7 +128,7 @@ def fresh(tmp: Path) -> None:
 
 
 def main() -> int:
-    server = socketserver.TCPServer(("127.0.0.1", 0), Stand_in)
+    server = socketserver.TCPServer(("127.0.0.1", 0), StandIn)
     port = server.server_address[1]
     threading.Thread(target=server.serve_forever, daemon=True).start()
     os.environ["DEEPL_API_URL"] = f"http://127.0.0.1:{port}/v2/translate"

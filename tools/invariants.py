@@ -341,7 +341,6 @@ def print_rules_come_last() -> "list[str]":
     at = css.find("@media print")
     if at == -1:
         return ["static/css/site.css has no @media print block at all"]
-    after = css[css.index("}", css.rindex("{")) + 1:]
     rules = len(re.findall(r"(?m)^[.#a-zA-Z@:\[][^{}]*\{", css[at:]))
     if rules > 1:
         return [f"@media print is followed by {rules - 1} more rule(s) in "
@@ -370,9 +369,12 @@ def unrun_checks() -> "list[str]":
         for step in re.findall(r"^\s*- run: (.+)$",
                                read(".github/workflows/deploy.yml"), re.M)
     ]
-    # Not checks: one installs the dependencies, the other a system
-    # package. Nothing to run locally for either.
-    ci = [c for c in ci if not c.startswith(("npm ci", "sudo apt-get"))]
+    # Not checks: these install things. Nothing to run locally for any
+    # of them, and `tools/lint.py` is specifically built to notice when
+    # the pip one has not been run — it skips with a message rather
+    # than pretending the Python was read.
+    ci = [c for c in ci
+          if not c.startswith(("npm ci", "sudo apt-get", "python3 -m pip install"))]
 
     said = re.search(r'"test":\s*"(.*?)"', read("package.json"))
     locally = [c.strip() for c in (said.group(1) if said else "").split("&&")]

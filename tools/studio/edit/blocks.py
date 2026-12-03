@@ -9,10 +9,7 @@ the build would reject.
 """
 from __future__ import annotations
 
-import os
 import re
-import sys
-from pathlib import Path
 
 from objects import LOCKED, SCHEMA, blocks
 

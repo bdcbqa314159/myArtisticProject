@@ -246,7 +246,7 @@ def build() -> str:
         return HEAD + "\n/* No face dropped. */\n"
 
     rules = []
-    for slot, raw in have.items():
+    for slot, _raw in have.items():
         name, which, weight, _what = SLOTS[slot]
         rules.append(
             "@font-face {\n"

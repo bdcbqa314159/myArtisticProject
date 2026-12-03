@@ -48,7 +48,8 @@ def find_chrome() -> Optional[str]:
     return None
 
 
-def dom(chrome: str, url: str, width: int, height: int, shot: Path = None,
+def dom(chrome: str, url: str, width: int, height: int,
+        shot: Optional[Path] = None,
         no_js: bool = False, reduced: bool = False, budget: int = 0) -> str:
     """Render the page and return the DOM. With `shot`, also save a picture.
 

@@ -43,7 +43,6 @@ today.
 from __future__ import annotations
 
 import re
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,7 +76,8 @@ def palettes() -> "dict[str, dict[str, str]]":
     """
     css = SITE.read_text(encoding="utf-8")
 
-    cream, cool = {}, {}
+    cream: "dict[str, str]" = {}
+    cool: "dict[str, str]" = {}
     for sel, body in re.findall(
             r"(?m)^(:root|\[data-palette=\"cool\"\])\s*\{([^}]*)\}", css):
         (cream if sel == ":root" else cool).update(declarations(body))
@@ -173,7 +173,8 @@ def controls_drawn_with_the_hairline() -> "list[str]":
 
 
 def main() -> int:
-    problems, worst = [], {}
+    problems: "list[str]" = []
+    worst: "dict[str, float]" = {}
 
     for name, tokens in palettes().items():
         missing = [t for t in TOKENS if t not in tokens]

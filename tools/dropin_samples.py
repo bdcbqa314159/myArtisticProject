@@ -470,9 +470,16 @@ def fill_config(source: str) -> str:
         for key, value in fields.items():
             # The trailing comment is kept — in config.toml it is often
             # the only thing saying what the field is for.
+            # A named function rather than a lambda, with the value bound
+            # as a default: it is this iteration's value that belongs in
+            # the replacement. `re.sub` runs before the loop moves on, so
+            # the late-binding bug cannot bite today — it would the
+            # moment anything here became lazy.
+            def put(m: "re.Match[str]", value: str = value) -> str:
+                return f'{m.group(1)}"{value}"{m.group(2) or ""}'
+
             block = re.sub(
                 rf'^({re.escape(key)}\s*=\s*)"[^"]*"([ \t]*#.*)?$',
-                lambda m: f'{m.group(1)}"{value}"{m.group(2) or ""}',
-                block, count=1, flags=re.M)
+                put, block, count=1, flags=re.M)
         out = out[:start] + block + out[end:]
     return out

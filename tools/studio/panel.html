@@ -281,7 +281,11 @@ function arm() {
       const read = new FileReader();
       read.onload = () => send("/showreel", {
         filename: file.name,
-        file: read.result,
+        /* `data`, bare base64: the header is `data:<type>;base64,` and
+           everything after the comma is the file. The shape every other
+           upload here uses — this one sent the whole data URL, under a
+           key the server never read. */
+        data: String(read.result).split(",")[1],
       });
       read.readAsDataURL(file);
     };
@@ -425,7 +429,7 @@ document.getElementById("photo").addEventListener("submit", (ev) => {
       send("/dossier", {
         concept: doc.zone.getAttribute("data-dossier-drop"),
         filename: doc.file.name,
-        file: read.result,
+        data: String(read.result).split(",")[1],
         alt: words,
       });
     };
