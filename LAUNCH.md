@@ -62,6 +62,40 @@ python3 tools/content-check.py
 C5 is not a preference. A photograph under 1600px cannot fill a phone screen
 when it is opened, and it is the opening that the whole page is built around.
 
+### C3 — the key, and whose inbox it points at
+
+The key is public by design. Web3Forms: *"You do not need to hide the access
+key. Access key is public."* It is an address, not a secret — it cannot read
+past submissions and cannot reach the account. The exposure is unsolicited
+mail to the address it is registered to, and that is the whole of it.
+
+Which makes the decision a question of whose inbox, not of security: **the
+only key that ever ships is the client's.**
+
+| | step | who |
+|---|---|---|
+| 1 | Register a key at web3forms.com against **their** address | client |
+| 2 | Put it in `[extra.contact_form.real]` | whoever sets the site up |
+| 3 | `python3 tools/content-check.py` — C3 closes | — |
+| 4 | Send a real message from the live page and watch it arrive | a person — this is D2 |
+
+`[extra.contact_form.demo]` **stays empty.** An empty key shows the visitor
+that the form is offline, which is the truth for a page built on stand-in
+photographs. Filling it publishes a key pointing at the studio's own inbox to
+carry test traffic for a page nobody is meant to write from yet.
+
+To prove the plumbing without publishing anything: put a key in `demo`
+locally, `zola serve`, submit from a phone on the same network, then
+`git checkout config.toml`. Submit slower than 2500ms — under that the form
+treats you as a bot and does nothing, silently and on purpose.
+
+Domain restriction, the one mitigation that would make a published key dull to
+abuse, is a Web3Forms Pro feature. What the free plan does refuse is a
+server-side POST — `403`, measured — so abuse needs a real browser. The
+honeypot and the timing trap stop bots driving the form; nothing stops a
+request aimed straight at the endpoint, which is why D2 ends by porting
+`injection-probe.sh`.
+
 ---
 
 ## D — what no machine here can answer
@@ -72,7 +106,7 @@ so out loud rather than assuming.
 | | what | why no machine | done when |
 |---|---|---|---|
 | D1 | The phone pass | the simulator has no toolbar that appears on a drag, and that strip is where a week went | land, scroll, open a reference, open a project, drag the bar in and out. Nothing shrinks, nothing shows behind |
-| D2 | The contact form actually delivering | there has never been a key, so **submission is unverified** — not "probably fine" | a real message arrives. Then port `tools/injection-probe.sh` from myBureau, which tests the backend rather than the form |
+| D2 | The contact form actually delivering | there has never been a key, so **submission is unverified** — not "probably fine". The page's own policy also blocked the request for three weeks and no check noticed; that one is fixed and now checked, this one still needs a person | a real message arrives. Then port `tools/injection-probe.sh` from myBureau, which tests the backend rather than the form |
 | D3 | A screen-reader pass | needs a person using one | a person has done it |
 | D4 | The client's own eyes | it is their site | they say so |
 

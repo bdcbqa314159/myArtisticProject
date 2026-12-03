@@ -421,6 +421,45 @@ def duplicate_rules() -> "list[str]":
     return dupes
 
 
+def no_key_in_the_demo_slot() -> "list[str]":
+    """A key filled in for a local test, and then committed by accident.
+
+    Testing that the form delivers means putting a real key in the demo
+    slot and submitting from a phone. The instruction is to drop it
+    afterwards, and an instruction is not a check — `git add -A` has
+    swept an uncommitted experiment into a pull request in this
+    repository before.
+
+    The cost of getting it wrong is not theoretical. The key is public
+    by design, so committing one publishes an address for a page nobody
+    is meant to write from yet, pointing at the studio's own inbox
+    rather than the client's. LAUNCH.md C3 is the reasoning.
+
+    This reads the section rather than matching a regex over the file,
+    because both slots are spelled `access_key` and a regex that cannot
+    tell them apart would pass quietly at exactly the wrong moment.
+    """
+    want = "[extra.contact_form.demo]"
+    section = None
+    for line in read("config.toml").splitlines():
+        bare = line.split("#")[0].strip()
+        if bare.startswith("[") and bare.endswith("]"):
+            section = bare
+        elif section == want and bare.startswith("access_key"):
+            _, _, given = bare.partition("=")
+            if given.strip().strip('"'):
+                return [
+                    "config.toml has a key in the DEMO slot. If that is a "
+                    "leftover from testing the form, drop it: `git checkout "
+                    "config.toml`.\n      The key is public by design, so "
+                    "committing it publishes the studio's own address on a "
+                    "page built from stand-in photographs. LAUNCH.md C3."
+                ]
+            return []
+    return [f"config.toml no longer has an `access_key` under {want}, and "
+            "this check was watching it. If the slot moved, move this too."]
+
+
 def runbook_still_works() -> "list[str]":
     """Every command LAUNCH.md tells someone to run, exists.
 
@@ -468,15 +507,21 @@ def main() -> int:
     unrun = unrun_checks()
     misplaced = print_rules_come_last()
     runbook = runbook_still_works()
+    leaked = no_key_in_the_demo_slot()
     for name, rel, pattern, expected, why in INVARIANTS:
         found = len(re.findall(pattern, read(rel)))
         if found != expected:
             problems.append((name, rel, found, expected, why))
 
-    if not problems and not dupes and not unrun and not misplaced and not runbook:
+    if not (problems or dupes or unrun or misplaced or runbook or leaked):
         print(f"\n  invariants: {len(INVARIANTS)} hold, no selector defined "
               f"twice, and npm test runs what the workflow runs\n")
         return 0
+
+    if leaked:
+        print("\n  A CONTACT FORM KEY IS ABOUT TO BE PUBLISHED\n")
+        for line in leaked:
+            print(f"    - {line}\n")
 
     if runbook:
         print("\n  THE LAUNCH CHECKLIST POINTS AT SOMETHING THAT IS NOT THERE\n")
@@ -505,7 +550,7 @@ def main() -> int:
         print("      how an edit stops applying and nobody can say why.\n")
 
     if not problems:
-        return 1 if (dupes or unrun or misplaced or runbook) else 0
+        return 1 if (dupes or unrun or misplaced or runbook or leaked) else 0
 
     print("\n  INVARIANT BROKEN\n")
     for name, rel, found, expected, why in problems:
