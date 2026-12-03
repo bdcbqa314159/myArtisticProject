@@ -27,18 +27,32 @@ build_search_index = false
 minify_html = true
 
 
-# The dossier page images are USED by the build — `resize_image` reads
-# them — but the originals are not published. Everything else in
-# content/ is copied into the output as it stands, and these are a
-# document at 1600px: the point of a dossier is that the reader can look
-# at it and not take it away. The derivatives the page shows are still
-# generated and served.
+# NO ORIGINAL PHOTOGRAPH IS PUBLISHED. The build READS them —
+# `resize_image` makes every crop the page shows — but Zola otherwise
+# copies content/ into the output as it stands, which published 105
+# full-size originals at the site root that no page ever linked.
+#
+# Unlinked is not unreachable. The page serves
+# `work-r1-a-01.<hash>.webp`; strip the hash, change the extension, and
+# the original answers. Measured on the live site: `/work-r4-d-03.jpg`
+# → 200, 127,734 bytes. Stand-in photographs then, the client's work
+# after handover — full resolution, with whatever the camera wrote into
+# it, on a page built to show chosen crops at chosen sizes.
+#
+# This was already true of the dossier images, for the same reason and
+# in one narrower glob. It is true of all of them.
 #
 # THE `**/` IS LOAD-BEARING. Measured: `dossier-*.jpg` and
 # `content/dossier-*.jpg` both leave all three originals in the output,
-# and only `**/dossier-*.jpg` removes them. A pattern that silently
-# matches nothing looks exactly like one that works.
-ignored_content = ["**/dossier-*.jpg"]
+# and only `**/dossier-*.jpg` removed them. A pattern that silently
+# matches nothing looks exactly like one that works — and
+# `tools/publish-check.py` now fails the build if an original reaches
+# the output by any route.
+#
+# PLACEHOLDERS.txt is the ledger `tools/placeholders.py --purge` reads.
+# It is bookkeeping about this repository and was being served to the
+# public at /PLACEHOLDERS.txt.
+ignored_content = ["**/*.jpg", "**/PLACEHOLDERS.txt"]
 
 [markdown]
 smart_punctuation = true
@@ -189,6 +203,17 @@ accent = ""
 # Named by `connect-src` in templates/_head.html, and nothing else is. A form
 # posting anywhere this policy forbids fails the build — tools/csp-check.py.
 endpoint = "https://api.web3forms.com/submit"
+
+# WHO HANDLES SOMEONE ELSE'S MESSAGE, named on the legal page because a
+# visitor is entitled to know before they type. The three facts the page
+# states — no submissions stored, servers in the United States, their own
+# logs deleted every two months — are this processor's, from their own
+# documentation. Change the endpoint and those sentences become somebody
+# else's claims: tools/legal-check.py ties the name below to the host the
+# form actually posts to, so a swap cannot leave the page describing the
+# wrong company.
+processor_name = "Web3Forms"
+processor_url = "https://web3forms.com"
 
 [extra.contact_form.demo]
 # STAYS EMPTY, deliberately. The key is public by design, so publishing one
