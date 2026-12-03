@@ -186,10 +186,16 @@ tint   = ""
 accent = ""
 
 [extra.contact_form]
+# Named by `connect-src` in templates/_head.html, and nothing else is. A form
+# posting anywhere this policy forbids fails the build — tools/csp-check.py.
 endpoint = "https://api.web3forms.com/submit"
 
 [extra.contact_form.demo]
-access_key = ""        # the studio's own, while live = false
+# STAYS EMPTY, deliberately. The key is public by design, so publishing one
+# here would point the studio's own inbox at a page nobody is meant to write
+# from yet. Empty tells the visitor the form is offline, which is true.
+# To test the plumbing: fill this in LOCALLY, never commit it. LAUNCH.md C3.
+access_key = ""
 
 [extra.contact_form.real]
 access_key = ""        # the client's own, registered by them, to their address

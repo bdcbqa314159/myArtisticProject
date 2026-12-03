@@ -29,13 +29,26 @@
 
    `data:` is gone from img-src too. The only `data:` in either built
    page was this policy quoting itself — no image used one, so the
-   permission bought nothing. #}
+   permission bought nothing.
+
+   `connect-src` NAMES THE ONE ADDRESS THE FORM POSTS TO, and nothing
+   else. It read `'none'` until now, which looks like the strictest
+   possible setting and was in fact a contact form that could never
+   deliver: the page's own policy blocked the only request it ever
+   makes. Measured rather than argued — filling the form in and pressing
+   Send reported `connect-src -> https://api.web3forms.com/submit` and
+   showed the visitor "That did not send."
+
+   Nothing else may open a connection, which is the whole value of the
+   directive. What changed is that the one connection this page is built
+   around is the one now allowed, and `tools/csp-check.py` fails the
+   build if the two ever disagree again. #}
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'self';
   img-src 'self';
   style-src 'self';
   script-src 'self' 'sha256-Ddtnbli1oz+DVAETPjVmpYUQyW25b0PMYH35kI0/JCk=';
-  connect-src 'none';
+  connect-src {{ config.extra.contact_form.endpoint }};
   base-uri 'none';
   object-src 'none'">
 

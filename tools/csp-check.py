@@ -57,10 +57,44 @@ SCRIPT = re.compile(r"<script(?![^>]*\ssrc=)[^>]*>(.*?)</script>", re.S | re.I)
 # `on…=` on an element. Deliberately not matched inside the policy text
 # itself, which is why the page is searched for the attribute shape.
 ON_ATTR = re.compile(r"<[^>]+\s(on[a-z]+)\s*=", re.I)
+# Where a form says it posts to. The minifier may leave it unquoted.
+FORM_ACTION = re.compile(
+    r"<form\s[^>]*\saction=(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))", re.I)
 
 
 def sha256_of(text: str) -> str:
     return base64.b64encode(hashlib.sha256(text.encode()).digest()).decode()
+
+
+def unreachable_endpoints(where, html: str, allowed: dict) -> list:
+    """A form posting somewhere the page's own policy forbids.
+
+    `connect-src 'none'` reads as the strictest setting available and
+    was, for three weeks, a contact form that could not deliver: the
+    submit goes out by `fetch`, and the policy blocked the only request
+    the page ever makes. Nothing failed in the repository, nothing
+    failed in a build, and the visitor saw "That did not send."
+
+    `connect-src` is the directive that governs it rather than
+    `form-action`, because nothing here submits a form natively — the
+    handler calls `preventDefault` and posts the body itself.
+    """
+    rule = allowed.get("connect-src", allowed.get("default-src", ""))
+    bad = []
+    for quoted, single, bare in FORM_ACTION.findall(html):
+        action = quoted or single or bare
+        if not action.startswith(("http://", "https://")):
+            continue                      # same-origin: 'self' covers it
+        origin = "/".join(action.split("/")[:3])
+        if action in rule or origin in rule or "*" in rule:
+            continue
+        bad.append(
+            f"{where}: a form posts to {action}, which this page's own "
+            f"policy forbids.\n        connect-src is {rule or 'unset'} — "
+            "the submit goes out by fetch, so the browser drops it and the "
+            "visitor is told it did not send"
+        )
+    return bad
 
 
 def main() -> int:
@@ -102,10 +136,14 @@ def main() -> int:
         policy = next((g for g in (found.groups() if found else ()) if g), "")
 
         script_src = ""
+        allowed = {}
         for directive in policy.split(";"):
             name, _, rest = directive.strip().partition(" ")
+            allowed[name] = rest.strip()
             if name == "script-src":
                 script_src = rest
+
+        problems += unreachable_endpoints(where, html, allowed)
 
         if "'unsafe-inline'" in script_src:
             problems.append(
