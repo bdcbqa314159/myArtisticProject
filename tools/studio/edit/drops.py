@@ -22,7 +22,9 @@ import sys
 from pathlib import Path
 
 import toml_read
+from logo import png_size
 from objects import blocks
+from pdfmake import jpeg_size
 
 from . import surgery as s
 from .blocks import _projects, apply_edit
@@ -37,6 +39,37 @@ MAGIC = {
 
 
 MAX_IMAGE = 12 * 1024 * 1024
+
+# THE LONG EDGE, which the byte cap above does not govern. A 12MB JPEG
+# is comfortably 6000px, and the repository a site is kept in is public:
+# dropping a camera original in publishes a camera original.
+#
+# Measured, so the number is not a guess. The site's largest crop is
+# 2000px wide, and `content-check.py` refuses anything under 1600px
+# because a smaller photograph cannot fill a phone screen when opened.
+# So the useful band is 1600–2000, and 3000 is the line that separates
+# "exported for the web" from "straight off the camera" without
+# refusing a 2560px export somebody reasonably sent.
+MAX_EDGE = 3000
+
+
+def long_edge(raw: bytes) -> "int | None":
+    """The longest side in pixels, or None if it cannot be measured.
+
+    JPEG and PNG only. A WebP would need a third header parser for a
+    format a client is not going to send a photograph in — and None is
+    the honest answer rather than a guess, so the caller lets it pass
+    and says why.
+    """
+    try:
+        if raw.startswith(b"\xff\xd8\xff"):
+            wide, tall, _components = jpeg_size(raw)
+            return max(wide, tall)
+        if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            return max(png_size(raw))
+    except Exception:                                       # noqa: BLE001
+        return None                 # unreadable header: not our business here
+    return None
 
 
 def _safe_name(name: str) -> str:
@@ -79,6 +112,15 @@ def attach(kind: str, index: int, filename: str, raw: bytes, alt: str) -> str:
         kind_of = "webp"
     if kind_of is None:
         raise s.Refused("that is not a JPEG, PNG or WebP — whatever it is named")
+
+    edge = long_edge(raw)
+    if edge is not None and edge > MAX_EDGE:
+        raise s.Refused(
+            f"{edge}px on the long edge, and the limit here is {MAX_EDGE}px. "
+            f"The site never shows one larger than 2000px, so the extra is "
+            f"not used — and it would be published in the repository, which "
+            f"is public. Export it at about 1600-2000px and drop it again"
+        )
 
     # The extension comes from the s.CONTENT, not the name it arrived
     # with. A PNG called `.jpg` is a thing people really do send, and
@@ -140,6 +182,15 @@ def attach_photo(project_id: str, filename: str, raw: bytes, alt: str) -> str:
         kind_of = "webp"
     if kind_of is None:
         raise s.Refused("that is not a JPEG, PNG or WebP — whatever it is named")
+
+    edge = long_edge(raw)
+    if edge is not None and edge > MAX_EDGE:
+        raise s.Refused(
+            f"{edge}px on the long edge, and the limit here is {MAX_EDGE}px. "
+            f"The site never shows one larger than 2000px, so the extra is "
+            f"not used — and it would be published in the repository, which "
+            f"is public. Export it at about 1600-2000px and drop it again"
+        )
 
     _, fm, _ = s.front(s.CONTENT.read_text(encoding="utf-8"))
     if not any(p.get("id") == project_id for p in _projects(fm)):

@@ -16,6 +16,7 @@ Runs against a COPY. The real content file is never touched.
 """
 
 import re
+import struct
 import shutil
 import sys
 import tempfile
@@ -52,6 +53,20 @@ def read(name: str) -> str:
 
 
 SERVER = "\n".join([read("server.py")] + [read(name) for name in PAGES])
+
+
+def a_jpeg_of(width: int, height: int) -> bytes:
+    """A JPEG header that claims these dimensions, and no image data.
+
+    Enough for a size reader, which is all the pixel guard looks at.
+    Writing a real encoder here would test Pillow, which this project
+    does not have and does not want.
+    """
+    sof0 = (b"\xff\xc0"
+            + struct.pack(">HBHHB", 17, 8, height, width, 3)
+            + b"\x00" * 9)
+    return (b"\xff\xd8\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00"
+            + b"\x00" * 9 + sof0 + b"0" * 2000)
 
 
 def _object_after(text: str, at: int) -> "str | None":
@@ -417,6 +432,28 @@ def main() -> int:
                                     b"\xff\xd8\xff" + b"0" * (edit.MAX_IMAGE + 1),
                                     "a description"),
                 "a photograph past the size limit was accepted")
+
+        # AND PAST THE PIXEL LIMIT, which the byte limit above does not
+        # govern: a 12MB JPEG is comfortably 6000px. The repository a
+        # site is kept in is public, so a camera original dropped here
+        # is a camera original published. The site never shows one
+        # larger than 2000px, so the extra bytes buy a leak and nothing
+        # else.
+        saying(lambda: edit.attach("reference", 1, "x.jpg",
+                                   a_jpeg_of(6000, 4000), "a description"),
+               "long edge",
+               "a camera original was accepted, or refused without saying "
+               "that its size is the problem")
+        saying(lambda: edit.attach_photo("r1-a", "x.jpg",
+                                        a_jpeg_of(6000, 4000), "a description"),
+               "long edge",
+               "attach_photo takes a camera original — the reference path is "
+               "guarded and the project path is not")
+        ok(edit.drops.long_edge(a_jpeg_of(2000, 1333)) == 2000,
+           "a 2000px web export is mismeasured, so the limit cannot be trusted")
+        ok(edit.drops.long_edge(b"RIFF\x00\x00\x00\x00WEBPVP8 ") is None,
+           "an unmeasurable file reports a size instead of None, which would "
+           "refuse it on a guess")
         saying(lambda: edit.attach("capability", 1, "x.jpg", jpeg, "a description"),
                "photograph",
                "attaching a photograph to something that has none is refused, "
