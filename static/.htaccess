@@ -1,0 +1,54 @@
+# Written by tools/headers.py. Do not edit by hand —
+# `python3 tools/headers.py --check` fails the build when this file and
+# templates/_head.html disagree about the policy.
+#
+# Inert on GitHub Pages, which sends no headers you ask for. Live the
+# moment these files sit on an Apache host.
+
+<IfModule mod_headers.c>
+
+  # The same policy the page carries as a meta tag, byte for byte. A
+  # browser given both enforces the INTERSECTION of the two, so a header
+  # that merely differs would silently forbid whatever they disagree
+  # about.
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self' 'sha256-Ddtnbli1oz+DVAETPjVmpYUQyW25b0PMYH35kI0/JCk='; connect-src https://api.web3forms.com/submit; base-uri 'none'; object-src 'none'"
+
+  # No meta-tag equivalent exists for the three below. They are headers
+  # or they are nothing, which is why this file is the only way to have
+  # them at all.
+
+  # A .css served as text/plain is not re-read as a stylesheet, and a
+  # file whose declared type is ignored is how a harmless upload becomes
+  # a script.
+  Header always set X-Content-Type-Options "nosniff"
+
+  # A visitor arriving from elsewhere does not hand this site the page
+  # they came from. Origin only, and only over HTTPS.
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Nothing here uses a camera, a microphone, a location or a payment
+  # handler, so nothing here should be able to ask for one.
+  Header always set Permissions-Policy "camera=(), microphone=(), \
+geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=()"
+
+</IfModule>
+
+# Do not list the contents of a directory that has no index. The site
+# names every file it serves; anything else is nobody's business.
+Options -Indexes
+
+# Formats this site never serves, refused at the server for the case
+# where one reaches the host by a route the build never saw. A dossier
+# is published as page images and never as the PDF, by design.
+#
+# `.jpg` IS NOT ON THIS LIST, and that is deliberate. The originals are
+# kept out of the output by `ignored_content` in config.toml and checked
+# by tools/publish-check.py — the real guarantee lives there. Denying
+# `.jpg` here looked like a free second layer and would have broken the
+# showreel: its poster is `video/poster.jpg`, it is referenced by the
+# page, and the film would have shown a black rectangle until somebody
+# pressed play. A belt-and-braces rule that breaks a legitimate file is
+# not caution, it is a bug with a good excuse.
+<FilesMatch "\.(psd|ai|pdf|zip|tiff?|raw|cr2|nef|arw)$">
+  Require all denied
+</FilesMatch>
