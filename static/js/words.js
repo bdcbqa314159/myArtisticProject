@@ -59,4 +59,3 @@ export function rejoin(parts) {
 export function fromText(text) {
     return [{ text }];
 }
-//# sourceMappingURL=words.js.map

@@ -23,7 +23,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Optional
+
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -38,7 +38,7 @@ CHROMES = [
 ]
 
 
-def find_chrome() -> Optional[str]:
+def find_chrome() -> str | None:
     for c in CHROMES:
         if Path(c).exists():
             return c
@@ -49,7 +49,7 @@ def find_chrome() -> Optional[str]:
 
 
 def dom(chrome: str, url: str, width: int, height: int,
-        shot: Optional[Path] = None,
+        shot: Path | None = None,
         no_js: bool = False, reduced: bool = False, budget: int = 0) -> str:
     """Render the page and return the DOM. With `shot`, also save a picture.
 

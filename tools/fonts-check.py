@@ -19,6 +19,7 @@ import struct
 import sys
 import tempfile
 from pathlib import Path
+from typing import Callable
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -26,7 +27,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import fonts                                                # noqa: E402
 
 checks = 0
-bad: "list[str]" = []
+bad: list[str] = []
 
 
 def ok(condition: bool, what: str) -> None:
@@ -36,7 +37,7 @@ def ok(condition: bool, what: str) -> None:
         bad.append(what)
 
 
-def refused(call, fragment: str, what: str) -> None:
+def refused(call: Callable[..., object], fragment: str, what: str) -> None:
     """Refused, AND for a reason that names what to do instead."""
     global checks
     checks += 1
@@ -54,8 +55,8 @@ def refused(call, fragment: str, what: str) -> None:
 
 def a_woff2(body: bytes = b"\x00" * 400, *, tables: int = 14,
             flavour: bytes = b"\x00\x01\x00\x00",
-            length: "int | None" = None,
-            compressed: "int | None" = None) -> bytes:
+            length: int | None = None,
+            compressed: int | None = None) -> bytes:
     """A woff2 header that declares the truth, over an opaque body.
 
     There is no Brotli here, so a REAL woff2 cannot be built — and that

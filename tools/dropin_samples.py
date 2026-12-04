@@ -236,7 +236,7 @@ def photographs(wanted: "list[tuple[Path, int, int, str]]") -> "set[Path]":
     Offline it quietly falls back to the drawn panels — a fixture that
     needs the internet is a fixture that fails on a train.
     """
-    got: "set[Path]" = set()
+    got: set[Path] = set()
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         jobs = {
             pool.submit(fetch, f"https://picsum.photos/seed/{seed}/{w}/{h}"): dest
@@ -253,13 +253,13 @@ def photographs(wanted: "list[tuple[Path, int, int, str]]") -> "set[Path]":
 
 def projects(content: Path, real: bool = True) -> "tuple[list[str], list[dict], list[dict]]":
     """Several projects per reference, several photographs per project."""
-    made: "list[str]" = []
-    rows: "list[dict]" = []
-    shots: "list[dict]" = []
+    made: list[str] = []
+    rows: list[dict] = []
+    shots: list[dict] = []
     letters = "abcdefghij"
 
-    wanted: "list[tuple[Path, int, int, str]]" = []
-    plan: "list[tuple[Path, int, int, int, str, str]]" = []
+    wanted: list[tuple[Path, int, int, str]] = []
+    plan: list[tuple[Path, int, int, int, str, str]] = []
 
     for ref, counts in enumerate(SHAPE, 1):
         for slot, how_many in enumerate(counts):

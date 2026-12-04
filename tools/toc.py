@@ -42,7 +42,7 @@ CLOSE = "   ---- end of contents "
 BANNER = re.compile(r"^/\* ={10,}\s*$")
 
 
-def sections(lines: "list[str]") -> "list[tuple[int, str]]":
+def sections(lines: list[str]) -> list[tuple[int, str]]:
     """Every banner, as (line number, title).
 
     A banner is a line of `=` and the title on the line after it. The
@@ -62,7 +62,7 @@ def sections(lines: "list[str]") -> "list[tuple[int, str]]":
     return found
 
 
-def block(lines: "list[str]") -> str:
+def block(lines: list[str]) -> str:
     """The contents, as a comment to sit at the top of the file."""
     found = sections(lines)
     if not found:
@@ -112,7 +112,7 @@ def rewritten() -> str:
     raise SystemExit("\n  the contents block will not settle\n")
 
 
-def main(argv: "list[str]") -> int:
+def main(argv: list[str]) -> int:
     made = rewritten()
     if "--check" in argv:
         if SHEET.read_text(encoding="utf-8") != made:

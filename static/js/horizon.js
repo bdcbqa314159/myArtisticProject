@@ -43,4 +43,3 @@ export function horizonFor(aspects, width, height, ceiling = Infinity) {
     const limit = Number.isFinite(ceiling) && ceiling > 0 ? ceiling : Infinity;
     return Math.min(height, width / widest, limit);
 }
-//# sourceMappingURL=horizon.js.map

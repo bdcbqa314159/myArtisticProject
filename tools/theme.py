@@ -59,7 +59,7 @@ class Bad(Exception):
     """A value that will not be written. The message names the field."""
 
 
-def section(name: str) -> "dict[str, str]":
+def section(name: str) -> dict[str, str]:
     """One `[section]` of config.toml, as plain strings.
 
     Hand-read rather than parsed with a TOML library, for the same
@@ -99,7 +99,7 @@ def clean(field: str, value: str, kind: str) -> str:
 
 def build() -> str:
     fonts = section("extra.theme")
-    rules: "list[tuple[str, list[str]]]" = []
+    rules: list[tuple[str, list[str]]] = []
 
     top = []
     # `other` is the second display face: the designer's direction is a
@@ -175,7 +175,7 @@ def malformed(css: str) -> str:
     return ""
 
 
-def main(argv: "list[str]") -> int:
+def main(argv: list[str]) -> int:
     try:
         made = build()
     except Bad as no:

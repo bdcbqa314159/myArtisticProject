@@ -398,7 +398,7 @@ def duplicate_rules() -> "list[str]":
     """
     css = re.sub(r"/\*.*?\*/", "", read("static/css/site.css"), flags=re.S)
 
-    seen: "dict[str, int]" = {}
+    seen: dict[str, int] = {}
     dupes = []
     depth = 0
     head_start = 0

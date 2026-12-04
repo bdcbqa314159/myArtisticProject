@@ -42,8 +42,8 @@ EXPECTED_ABSENT = {
 }
 
 
-def classes_in(text: str) -> "set[str]":
-    found: "set[str]" = set()
+def classes_in(text: str) -> set[str]:
+    found: set[str] = set()
     for m in re.finditer(r'class=("([^"]*)"|\'([^\']*)\'|([^\s>]+))', text):
         found |= set((m.group(2) or m.group(3) or m.group(4) or "").split())
     return found

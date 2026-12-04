@@ -21,6 +21,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from typing import Callable
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -133,7 +134,7 @@ def _top_level_keys(body: str) -> "set[str]":
 def routes_sent(page: str) -> "dict[str, set[str]]":
     """Each route the panel posts to, and the keys it puts in the body."""
     page = _no_comments(page)
-    found: "dict[str, set[str]]" = {}
+    found: dict[str, set[str]] = {}
     for call in re.finditer(r'(?:send|post)\("/([a-z-]+)",\s*', page):
         route = call.group(1)
         body = _object_after(page, call.end())
@@ -192,7 +193,7 @@ def without_portfolio(page: str) -> str:
 
 
 def main() -> int:
-    bad: "list[str]" = []
+    bad: list[str] = []
     # Counted as they run, never written down. The number at the end was
     # a literal, and a literal goes stale the first time a check is
     # added without anyone remembering to raise it — so the line said 58
@@ -205,7 +206,8 @@ def main() -> int:
         if not condition:
             bad.append(what)
 
-    def saying(call, fragment: str, what: str) -> None:
+    def saying(call: "Callable[..., object]", fragment: str,
+               what: str) -> None:
         """Refused, AND for the stated reason.
 
         Several of these guards are doubled: remove the early, friendly
@@ -228,7 +230,7 @@ def main() -> int:
             return
         bad.append(what)
 
-    def refuses(call, what: str) -> None:
+    def refuses(call: "Callable[..., object]", what: str) -> None:
         nonlocal points
         points += 1
         try:

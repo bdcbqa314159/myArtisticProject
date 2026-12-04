@@ -28,7 +28,7 @@ import logo                                                 # noqa: E402
 from icons import mark, png                                 # noqa: E402
 
 checks = 0
-bad: "list[str]" = []
+bad: list[str] = []
 
 
 def ok(condition: bool, what: str) -> None:
@@ -156,19 +156,19 @@ def main() -> int:
                     f"an SVG carrying {what} was accepted into the browser tab")
 
         refused("logo",
-                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
-                '<rect width="10" height="10" onload="alert(1)"/></svg>'.encode(),
+                b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+                b'<rect width="10" height="10" onload="alert(1)"/></svg>',
                 "script", "an SVG with an event handler attribute was accepted")
         refused("logo",
-                '<!DOCTYPE svg [<!ENTITY a "x">]>'
-                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>'
-                .encode(),
+                b'<!DOCTYPE svg [<!ENTITY a "x">]>'
+                b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>'
+,
                 "document type",
                 "an SVG declaring entities was accepted — that is how an XML "
                 "file is made to read another one")
         refused("logo",
-                '<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>'
-                .encode(),
+                b'<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>'
+,
                 "viewBox",
                 "an SVG that says nothing about its own size was accepted, so "
                 "a 16px tab has nothing to scale")

@@ -66,7 +66,8 @@ def sha256_of(text: str) -> str:
     return base64.b64encode(hashlib.sha256(text.encode()).digest()).decode()
 
 
-def unreachable_endpoints(where, html: str, allowed: dict) -> list:
+def unreachable_endpoints(where: Path, html: str,
+                          allowed: "dict[str, str]") -> "list[str]":
     """A form posting somewhere the page's own policy forbids.
 
     `connect-src 'none'` reads as the strictest setting available and

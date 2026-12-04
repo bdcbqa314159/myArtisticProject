@@ -43,6 +43,7 @@ import threading
 import time
 import urllib.parse
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 PROBES = ROOT / "tools" / "probes"
@@ -70,7 +71,7 @@ BEACON = """
 """
 
 
-def a_phone() -> "tuple[str, str] | None":
+def a_phone() -> tuple[str, str] | None:
     """An available iPhone, preferring one already booted."""
     out = subprocess.run(["xcrun", "simctl", "list", "devices", "available", "--json"],
                          capture_output=True, text=True)
@@ -90,15 +91,15 @@ def a_phone() -> "tuple[str, str] | None":
     return found[0][0], found[0][1]
 
 
-def serve(folder: Path, said: "list[str]") -> socketserver.TCPServer:
+def serve(folder: Path, said: list[str]) -> socketserver.TCPServer:
     class Handler(http.server.SimpleHTTPRequestHandler):
-        def __init__(self, *a, **k):
+        def __init__(self, *a: Any, **k: Any) -> None:
             super().__init__(*a, directory=str(folder), **k)
 
-        def log_message(self, *a):          # noqa: A003 - quiet
+        def log_message(self, *a: Any) -> None:   # noqa: A003 - quiet
             pass
 
-        def do_GET(self):                   # noqa: N802 - the stdlib's name
+        def do_GET(self) -> None:           # noqa: N802 - the stdlib name
             if self.path.startswith("/verdict?"):
                 q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                 said.append(q.get("s", [""])[0])
@@ -113,7 +114,7 @@ def serve(folder: Path, said: "list[str]") -> socketserver.TCPServer:
     return server
 
 
-def covers_is_sound(verdict: str) -> "list[str]":
+def covers_is_sound(verdict: str) -> list[str]:
     """The one probe whose verdict this tool reads rather than prints.
 
     `covers` has a shape simple enough to judge here — every state
@@ -169,7 +170,7 @@ def main() -> int:
     (out / f"_{name}.html").write_text(probe.read_text(encoding="utf-8") + BEACON,
                                        encoding="utf-8")
 
-    said: "list[str]" = []
+    said: list[str] = []
     server = serve(out, said)
     try:
         was_booted = subprocess.run(

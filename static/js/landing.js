@@ -253,4 +253,3 @@ if (document.readyState === "complete")
     show();
 else
     window.addEventListener("load", show, { once: true });
-//# sourceMappingURL=landing.js.map

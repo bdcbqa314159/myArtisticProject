@@ -17,7 +17,7 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
 
-    "sourceMap": true,
+    "sourceMap": false,
     "removeComments": false
   },
   "include": ["src/**/*.ts"]

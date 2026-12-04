@@ -81,7 +81,7 @@ class StandIn(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(out)
 
-    def log_message(self, *a) -> None:
+    def log_message(self, *a: Any) -> None:
         pass
 
 
@@ -134,7 +134,7 @@ def main() -> int:
     os.environ["DEEPL_API_URL"] = f"http://127.0.0.1:{port}/v2/translate"
     os.environ["DEEPL_API_KEY"] = "test-key:fx"
 
-    failures: "list[str]" = []
+    failures: list[str] = []
 
     def ok(condition: bool, what: str) -> None:
         if not condition:

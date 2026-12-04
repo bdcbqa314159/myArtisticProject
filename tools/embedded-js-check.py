@@ -49,7 +49,7 @@ WHERE = (
 )
 
 
-def tags(label: str, body: str) -> "list[tuple[str, str]]":
+def tags(label: str, body: str) -> list[tuple[str, str]]:
     return [
         (label + (f" #{i}" if i > 1 else ""), tag.group(1))
         for i, tag in enumerate(
@@ -57,7 +57,7 @@ def tags(label: str, body: str) -> "list[tuple[str, str]]":
     ]
 
 
-def scripts() -> "list[tuple[str, str]]":
+def scripts() -> list[tuple[str, str]]:
     out = []
     for rel, what in WHERE:
         pages = sorted((ROOT / rel).glob("*.html")) if (ROOT / rel).exists() else []

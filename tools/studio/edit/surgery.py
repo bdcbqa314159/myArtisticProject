@@ -197,7 +197,7 @@ def protected_terms_leaked() -> str:
     return next((repr(t) for t in terms if t.lower() in body), "")
 
 
-def front(text: str) -> "tuple[str, str, str]":
+def front(text: str) -> tuple[str, str, str]:
     parts = text.split("+++")
     if len(parts) < 3:
         raise Refused("content/_index.md has no front matter")
@@ -221,7 +221,7 @@ def insert_at(fm: str, array: str) -> int:
     return mark if mark >= 0 else len(fm)
 
 
-def block_span(fm: str, array: str, which: int) -> "tuple[int, int]":
+def block_span(fm: str, array: str, which: int) -> tuple[int, int]:
     starts = [m.start() for m in re.finditer(rf"\[\[{re.escape(array)}\]\]", fm)]
     if which >= len(starts):
         raise Refused("that one is not there")

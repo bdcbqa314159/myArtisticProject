@@ -140,7 +140,9 @@ def main() -> int:
     # allowed to exist, and not allowed to be published.
     for kind, array in (("reference", "extra.work"), ("capability", "extra.services"),
                         ("concept", "extra.concepts"), ("pillar", "extra.about_pillars")):
-        for i, block in enumerate(re.findall(rf"\[\[{re.escape(array)}\]\](.*?)(?=\n\[\[|\n# ----|\Z)", fm, re.S), 1):
+        blocks_of = re.findall(
+            rf"\[\[{re.escape(array)}\]\](.*?)(?=\n\[\[|\n# ----|\Z)", fm, re.S)
+        for i, block in enumerate(blocks_of, 1):
             if "To be written" in block:
                 problems.append(
                     f"{kind} {i} ({value_in(block, 'name') or '?'}) is still "
@@ -445,7 +447,8 @@ def main() -> int:
         print("\n  content: every rule the brief sets is satisfied.\n")
         return 0
 
-    head = "REFUSING TO PUBLISH" if live else "not ready to go live (live = false, so this is a warning)"
+    head = ("REFUSING TO PUBLISH" if live else
+            "not ready to go live (live = false, so this is a warning)")
     print(f"\n  {head}\n")
     for p in problems:
         print(f"    - {p}")

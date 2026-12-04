@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE_REPO = "bdcbqa314159/myArtisticProject"
 
 
-def remote() -> "tuple[str, str] | None":
+def remote() -> tuple[str, str] | None:
     """The owner and repository this copy is pushed to."""
     got = subprocess.run(["git", "remote", "get-url", "origin"],
                          cwd=ROOT, capture_output=True, text=True)
@@ -64,7 +64,7 @@ def pages_url(owner: str, repo: str) -> str:
     return f"https://{owner.lower()}.github.io/{repo}"
 
 
-def own_domain(argv: "list[str]") -> "str | bool | None":
+def own_domain(argv: list[str]) -> str | bool | None:
     """The address from `--domain`, as a URL. None if not asked for.
 
     `False` means asked for and refused, so the caller stops — a bad

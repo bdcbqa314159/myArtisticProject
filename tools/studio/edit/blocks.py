@@ -17,7 +17,7 @@ from . import surgery as s
 
 
 def apply_edit(kind: str, index: int, field: str, value: str,
-               allow_locked: bool = False, source: "str | None" = None) -> str:
+               allow_locked: bool = False, source: str | None = None) -> str:
     """Return the whole file with one value changed. Raises, or returns."""
     if kind not in SCHEMA:
         raise s.Refused(f"no such object: {kind}")
@@ -149,7 +149,7 @@ def remove(kind: str, index: int) -> str:
     return s.commit(text[:start] + text[end:], f"{kind} {index} removed")
 
 
-def _projects(fm: str) -> "list[dict]":
+def _projects(fm: str) -> list[dict]:
     return blocks(fm, "extra.project")
 
 

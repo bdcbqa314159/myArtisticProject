@@ -52,7 +52,7 @@ THEME = ROOT / "static" / "css" / "theme.css"
 TOKENS = ("ink", "muted", "faint", "line", "bg", "panel", "tint", "accent")
 
 
-def declarations(body: str) -> "dict[str, str]":
+def declarations(body: str) -> dict[str, str]:
     return {
         name: value.strip()
         for name, value in re.findall(r"--([a-z-]+):\s*([^;]+);", body)
@@ -60,7 +60,7 @@ def declarations(body: str) -> "dict[str, str]":
     }
 
 
-def palettes() -> "dict[str, dict[str, str]]":
+def palettes() -> dict[str, dict[str, str]]:
     """The three palettes that ship, each as a complete set of tokens.
 
     Layered in the order a browser would: `site.css` first, then
@@ -76,8 +76,8 @@ def palettes() -> "dict[str, dict[str, str]]":
     """
     css = SITE.read_text(encoding="utf-8")
 
-    cream: "dict[str, str]" = {}
-    cool: "dict[str, str]" = {}
+    cream: dict[str, str] = {}
+    cool: dict[str, str] = {}
     for sel, body in re.findall(
             r"(?m)^(:root|\[data-palette=\"cool\"\])\s*\{([^}]*)\}", css):
         (cream if sel == ":root" else cool).update(declarations(body))
@@ -160,7 +160,7 @@ PAIRS = (
 CONTROLS = re.compile(r"\b(input|textarea|select|\.btn)\b")
 
 
-def controls_drawn_with_the_hairline() -> "list[str]":
+def controls_drawn_with_the_hairline() -> list[str]:
     css = re.sub(r"/\*.*?\*/", "", SITE.read_text(encoding="utf-8"), flags=re.S)
     found = []
     for selector, body in re.findall(r"(?m)^([^{}@/][^{}]*)\{([^}]*)\}", css):
@@ -173,8 +173,8 @@ def controls_drawn_with_the_hairline() -> "list[str]":
 
 
 def main() -> int:
-    problems: "list[str]" = []
-    worst: "dict[str, float]" = {}
+    problems: list[str] = []
+    worst: dict[str, float] = {}
 
     for name, tokens in palettes().items():
         missing = [t for t in TOKENS if t not in tokens]

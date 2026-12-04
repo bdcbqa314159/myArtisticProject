@@ -5,4 +5,3 @@
  * times is a page where three of the answers can drift.
  */
 export const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-//# sourceMappingURL=reduced.js.map
