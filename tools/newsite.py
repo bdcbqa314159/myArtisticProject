@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Point a fresh copy of the engine at its own home.
 
-    python3 tools/newsite.py            # say what it would change
-    python3 tools/newsite.py --write    # change it
+    python3 tools/newsite.py                        # say what it would change
+    python3 tools/newsite.py --write                # change it
+    python3 tools/newsite.py --domain exemple.fr    # its own address, not Pages
 
 WHAT THIS IS FOR. The engine is meant to be copied: a client starts a
 repository of their own from it, drops their material in, and deploys
@@ -63,6 +64,52 @@ def pages_url(owner: str, repo: str) -> str:
     return f"https://{owner.lower()}.github.io/{repo}"
 
 
+def own_domain(argv: "list[str]") -> "str | bool | None":
+    """The address from `--domain`, as a URL. None if not asked for.
+
+    `False` means asked for and refused, so the caller stops — a bad
+    `base_url` is the one mistake here that breaks every asset on the
+    page at once, and it breaks it silently: the HTML arrives and the
+    stylesheet 404s.
+
+    WHY THIS EXISTS. `pages_url` can only produce
+    `owner.github.io/repo`, which is where a copy lives while it is
+    being reviewed. It is not where it ends up. A site moving to its
+    own domain had no way to say so, and 200 absolute URLs — every
+    stylesheet, script, icon and og:image — are baked into the built
+    page from this one value.
+    """
+    for i, arg in enumerate(argv):
+        if arg == "--domain":
+            # The next argument, unless there isn't one or it is another
+            # flag. Falling through to the Pages address here would give
+            # someone who ASKED for their own domain the wrong one, and
+            # say nothing about it.
+            nxt = argv[i + 1] if i + 1 < len(argv) else ""
+            given = "" if nxt.startswith("-") else nxt
+        elif arg.startswith("--domain="):
+            given = arg.split("=", 1)[1]
+        else:
+            continue
+
+        name = given.strip().rstrip("/")
+        name = re.sub(r"^https?://", "", name)
+        if not name:
+            print("\n  --domain needs a name, e.g. --domain exemple.fr\n")
+            return False
+        if "/" in name:
+            print(f"\n  {name!r} has a path in it. A site lives at the root of")
+            print("  its domain here; give the host alone.\n")
+            return False
+        if not re.fullmatch(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?"
+                            r"(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+", name):
+            print(f"\n  {name!r} does not look like a domain name. Lower case,")
+            print("  no spaces, at least one dot — e.g. exemple.fr\n")
+            return False
+        return f"https://{name}"
+    return None
+
+
 def main() -> int:
     write = "--write" in sys.argv
     where = remote()
@@ -79,7 +126,11 @@ def main() -> int:
 
     config = ROOT / "config.toml"
     text = config.read_text(encoding="utf-8")
-    url = pages_url(owner, repo)
+
+    asked = own_domain(sys.argv)
+    if asked is False:
+        return 1
+    url = asked or pages_url(owner, repo)
 
     changes = []
     for field, value in (("base_url", url),
