@@ -9,18 +9,71 @@ refuses to go live while the gate is red, and that refusal is the point.
 
 ---
 
-## A — once, to make this engine a template
+## A — how a client's site starts, and where it ends up
 
-Owner: the author. Done once, not per site.
+**Not** by marking this a GitHub template. That was the earlier plan and it
+solved a problem nobody had: the template button creates a repo with no
+history and no link back, so an engine fix can never be merged down — there
+is no common ancestor, and git refuses the merge outright. Measured: the same
+fix that merges cleanly with shared history conflicts on a file the client
+never touched.
 
-| | step | proves it |
-|---|---|---|
-| A1 | Mark the repository as a template on GitHub | `gh api repos/OWNER/REPO --jq .is_template` → `true` |
-| A2 | Create a throwaway repo from it and take it through section B | the throwaway builds and its gate lists only client items |
-| A3 | Delete the throwaway | — |
+Two repositories, in two phases.
 
-A2 is the only honest proof that the template works. A template nobody has
-started a site from is a template that does not work yet.
+| | phase | repo | visible | served from |
+|---|---|---|---|---|
+| A1 | **prototype** | the client **forks** this one | public | GitHub Pages |
+| A2 | **production** | a new repo, **mirrored from their fork** | private | their own host |
+
+### A1 — the prototype, on a fork
+
+A fork because the client clicks one button, and because the shared history
+is what lets an engine fix arrive as an ordinary three-way merge.
+
+Public because GitHub Pages from a private repo needs a paid plan, and the
+client has to be able to see the page. What that costs is bounded: the
+photographs go in at 1600–2000px — the band `MAX_EDGE` enforces — and the
+site already serves a 2000px crop, so the repo publishes nothing the page
+does not.
+
+**Engine fixes flow down, never up.** Fix here, then merge into their fork —
+`git fetch upstream && git merge upstream/main`, which needs `Write` on their
+repo and nothing more. Do it for them rather than asking them to press "Sync
+fork": that button refuses on a conflict, and `config.toml` is the one file
+both sides edit.
+
+Never fix something only in their repo. The moment that happens the engine
+stops being the source of truth and the next merge fights you.
+
+### A2 — production, mirrored into a private repo
+
+When the site is right, their fork's `main` holds the engine **and** their
+material. That — not this repo — is what the production repo is made from:
+
+```sh
+git clone <their fork>
+cd <clone> && git remote set-url origin <their new empty private repo>
+git push --all origin
+```
+
+The history travels, so the new repo still descends from this one and
+`upstream` merges keep working. It carries no fork-network relationship, no
+"forked from" banner, and can be private from its first commit.
+
+**Why not simply make the fork private?** Because GitHub will not let you:
+*"You cannot change the visibility of a fork by itself."* The alternative is
+`Leave fork network`, which is self-service but **requires the fork to still
+be public** and is irreversible. Mirroring avoids that ordering trap
+entirely.
+
+What changes on a private repo, and both are worth saying out loud before
+somebody is surprised:
+
+- **Branch protection becomes a paid feature.** GitHub lists "Protected
+  branches" under Pro, Team and Enterprise only.
+- **Actions stop being free.** Unlimited on public repositories; on Free with
+  a private repository it is $12 of included compute per month. This build is
+  about 90 seconds, so the ceiling is far away — but it is a ceiling now.
 
 ---
 
@@ -31,8 +84,8 @@ material.
 
 | | step | command | if it goes wrong |
 |---|---|---|---|
-| B1 | Create the repo from the template | — | — |
-| B2 | Point the copy at its own address | `python3 tools/newsite.py` then `--write` | refuses inside the template itself — run it in the copy |
+| B1 | The client forks this repo and enables Actions on it | — | a fork has its workflows disabled on creation; nothing builds until that banner is cleared |
+| B2 | Point the copy at its own address | `python3 tools/newsite.py` then `--write` | refuses inside the engine itself — run it in the fork. `--domain exemple.fr` for a real address rather than a Pages one |
 | B3 | Install and build once | `npm ci && npm test` | a red check here is a broken copy, not a content problem |
 | B4 | Put the real material in | `python3 tools/dropin.py --init` then `python3 tools/dropin.py` | nothing from `_dropin/` is ever committed; that is deliberate |
 | B5 | Their mark | `python3 tools/logo.py` | it refuses a file that is not what it claims to be — read the message |
@@ -46,8 +99,9 @@ exists to prevent. So it does not travel, and the check stands down wherever
 it is absent — correctly in CI, and silently on the one machine where a real
 name is about to be pasted in.
 
-Found by doing A2 rather than by reading: a fresh copy went through all of
-section B and the protected-terms check never ran once.
+Found by running section B on a throwaway copy rather than by reading it: a
+fresh copy went through every step and the protected-terms check never ran
+once.
 
 ---
 
