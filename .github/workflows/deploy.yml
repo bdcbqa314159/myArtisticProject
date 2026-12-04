@@ -87,6 +87,12 @@ jobs:
       - uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2
         with:
           tool: zola@0.23.6
+      # BEFORE the build, not after: static/.htaccess is an input that has
+      # to reach public/, and it carries the page's own policy. A browser
+      # given two different CSPs enforces their intersection, so the two
+      # must not be allowed to drift.
+      - run: python3 tools/headers.py --check
+
       - run: zola build
       # After the build, because it reads what was built. This is the
       # check that catches an inline script whose hash no longer matches
