@@ -202,8 +202,24 @@ image.
 > seul où tu sais ce qu'elle montre. Le site refuse une image sans
 > description, exprès.
 
-JPEG, PNG ou WebP. Environ 1600 pixels sur le grand côté suffisent : le
-site réduit et convertit tout seul.
+JPEG, PNG ou WebP, **entre 1600 et 2000 pixels environ sur le grand côté**.
+Le site réduit et convertit tout seul.
+
+> **La taille compte dans les deux sens, et le site refuse les deux excès.**
+>
+> **En dessous de 1600 px**, une photographie ne peut pas remplir un écran
+> de téléphone quand on l'ouvre — et c'est l'ouverture d'une image qui
+> structure toute la page.
+>
+> **Au-dessus de 3000 px, le dépôt refuse le fichier** et explique pourquoi.
+> Ce n'est pas une question de poids : le site ne montre jamais une image
+> plus large que 2000 px, donc les pixels en plus ne servent à rien — mais
+> ils seraient publiés dans le dépôt du code, qui est public pendant la
+> phase de mise au point. Autrement dit, déposer un fichier d'appareil tel
+> quel publierait un fichier d'appareil.
+>
+> En pratique : un export pour le web à environ 1600–2000 px, et tout va
+> bien. Si un export passe à 2560 px, il est accepté aussi.
 
 Pour changer **seulement la description** d'une image déjà en place :
 clique dessus et modifie le texte sans choisir de nouveau fichier.
