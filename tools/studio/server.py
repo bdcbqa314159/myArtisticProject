@@ -281,7 +281,8 @@ def launch_section() -> str:
     listed = "".join(f"<li>{html.escape(b)}</li>" for b in blocking)
 
     standing = (
-        f'<p class="doc">Still standing between this and a live site:</p><ul class="gate">{listed}</ul>'
+        f'<p class="doc">Still standing between this and a live site:</p>'
+        f'<ul class="gate">{listed}</ul>'
         if blocking else '<p class="doc">Nothing is blocking a launch.</p>'
     )
 
@@ -415,7 +416,7 @@ class Panel(http.server.BaseHTTPRequestHandler):
                 "<p>It is being rebuilt, or the window running it was closed. "
                 "Carry on editing — everything is saved. The view comes back "
                 "by itself.</p>"
-            ).encode("utf-8")
+            ).encode()
             self.send_response(502)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(page)))

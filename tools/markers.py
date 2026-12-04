@@ -36,7 +36,7 @@ OPEN = "(("
 CLOSE = "))"
 
 
-def trouble(value: str, what: str = "that text") -> "str | None":
+def trouble(value: str, what: str = "that text") -> str | None:
     """What is wrong with this value, or None if nothing is.
 
     The message is the point: it goes to a person who is writing a

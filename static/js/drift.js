@@ -24,4 +24,3 @@ export function shiftFor(top, height, viewport, amount) {
     // translated further than its own height and arrive from nowhere.
     return Math.max(-amount, Math.min(amount, shift));
 }
-//# sourceMappingURL=drift.js.map

@@ -28,4 +28,3 @@ export function owedBeforeShowing(since, floor) {
         return 0;
     return Math.max(0, floor - since);
 }
-//# sourceMappingURL=cover.js.map

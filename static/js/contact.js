@@ -223,4 +223,3 @@ if (typeof document !== "undefined") {
     document.querySelectorAll(".contact-form").forEach(wire);
     openTheForm();
 }
-//# sourceMappingURL=contact.js.map

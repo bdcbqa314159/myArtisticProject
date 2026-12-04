@@ -244,4 +244,3 @@ export function askAgainForWhatFailed() {
         again.arrived(nameOf(img));
     }, true);
 }
-//# sourceMappingURL=photographs.js.map

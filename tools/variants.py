@@ -240,7 +240,12 @@ def build_with_a_small_strip(out: Path) -> Path:
     shutil.copy2(ROOT / "config.toml", root / "config.toml")
 
     page = root / "templates" / "index.html"
-    small = 'resize_image(path="@/" ~ ph.file, width=1000, op="fit_width", format="webp", quality=74)'
+    # NOT FOLDED, and not to be: this string is compared against the
+    # template below, character for character. Split across two lines it
+    # would still be one string — and the first time someone adjusted the
+    # indentation, the comparison would stop matching and this check would
+    # report a template that is perfectly fine.
+    small = 'resize_image(path="@/" ~ ph.file, width=1000, op="fit_width", format="webp", quality=74)'  # noqa: E501
     text = page.read_text(encoding="utf-8")
     if small not in text:
         raise SystemExit("\n  the carousel's copy is not made the way this "

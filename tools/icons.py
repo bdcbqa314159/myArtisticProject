@@ -20,7 +20,7 @@ import struct
 import sys
 import zlib
 from pathlib import Path
-from typing import Callable, Tuple
+from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from logo import installed  # noqa: E402
@@ -31,7 +31,7 @@ STATIC = ROOT / "static"
 # A colour is three bytes, and a pixel function answers "what colour is
 # this point?" — which is the whole drawing model here: no canvas, no
 # library, one function sampled over a grid.
-Colour = Tuple[int, int, int]
+Colour = tuple[int, int, int]
 Pixel = Callable[[int, int], Colour]
 
 # The palette, from site.css. Light ground, ink mark.

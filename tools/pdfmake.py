@@ -22,7 +22,7 @@ def _escape(s: str) -> str:
     return s.replace("\\", r"\\").replace("(", r"\(").replace(")", r"\)")
 
 
-def jpeg_size(data: bytes) -> "tuple[int, int, int]":
+def jpeg_size(data: bytes) -> tuple[int, int, int]:
     """Width, height and component count, read from the JPEG itself.
 
     Only the SOF marker is needed, and only to tell the PDF how big the
@@ -43,7 +43,7 @@ def jpeg_size(data: bytes) -> "tuple[int, int, int]":
     raise ValueError("no JPEG frame header — is that really a JPEG?")
 
 
-def _content(lines: "list[str]", pictures: "list[tuple]") -> bytes:
+def _content(lines: list[str], pictures: list[tuple]) -> bytes:
     """One page: words from the top, pictures laid out below them."""
     out = ["BT", "/F1 22 Tf", "64 740 Td", "28 TL"]
     for i, line in enumerate(lines):
@@ -67,13 +67,13 @@ def _content(lines: "list[str]", pictures: "list[tuple]") -> bytes:
     return "\n".join(out).encode("latin-1", "replace")
 
 
-def build(pages: "list") -> bytes:
+def build(pages: list) -> bytes:
     """`pages` is a list of pages.
 
     A page is either a list of text lines, or a dict:
         {"lines": [...], "images": [Path, Path]}
     """
-    objects: "list[bytes]" = []
+    objects: list[bytes] = []
 
     def add(body: bytes) -> int:
         objects.append(body)
@@ -141,7 +141,7 @@ def build(pages: "list") -> bytes:
     return bytes(out)
 
 
-def main(argv: "list[str]") -> int:
+def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print(__doc__)
         return 2

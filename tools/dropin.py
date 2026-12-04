@@ -306,8 +306,8 @@ def init(bare: bool = False) -> int:
     else:
         scratch = DROPIN / ".scratch"
         scratch.mkdir(exist_ok=True)
-        rows: "list[dict]" = []
-        shots: "list[dict]" = []
+        rows: list[dict] = []
+        shots: list[dict] = []
         try:
             made += samples.images(content, scratch)
             made += samples.showreel(video, scratch)

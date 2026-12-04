@@ -53,7 +53,7 @@ MAX_IMAGE = 12 * 1024 * 1024
 MAX_EDGE = 3000
 
 
-def long_edge(raw: bytes) -> "int | None":
+def long_edge(raw: bytes) -> int | None:
     """The longest side in pixels, or None if it cannot be measured.
 
     JPEG and PNG only. A WebP would need a third header parser for a

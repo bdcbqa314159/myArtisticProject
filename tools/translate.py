@@ -110,7 +110,7 @@ def translate(texts: "list[str]", api_key: str, formality: str) -> "list[str]":
     stand — and that is the client's call about their own voice, not a
     default buried in a tool.
     """
-    form: "list[tuple[str, str]]" = [
+    form: list[tuple[str, str]] = [
         ("target_lang", "FR"),
         ("source_lang", "EN"),
         # Keep the typography the page was written with. DeepL otherwise

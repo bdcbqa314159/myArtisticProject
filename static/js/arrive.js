@@ -48,4 +48,3 @@ export function whileInView(blocks, make, mark, margin = "0px 0px -12% 0px", thr
         leaving.observe(el);
     }
 }
-//# sourceMappingURL=arrive.js.map

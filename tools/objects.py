@@ -41,7 +41,9 @@ SCHEMA = {
             "verified_on": (False, "the day it was checked, YYYY-MM-DD. Required when verified"),
             "evidence":    (False, "what it was checked against. Required when verified"),
             "image":       (False, "a file in content/, e.g. project-01.jpg"),
-            "alt":         (False, "what the photograph shows, for someone who cannot see it. Required when there is an image"),
+            "alt":         (False, "what the photograph shows, for someone "
+                                   "who cannot see it. Required when there "
+                                   "is an image"),
         },
     ),
     "capability": (
@@ -231,7 +233,7 @@ def check() -> int:
     projects = blocks(fm, "extra.project")
     references = blocks(fm, "extra.work")
 
-    seen: "dict[str, int]" = {}
+    seen: dict[str, int] = {}
     for i, project in enumerate(projects, 1):
         name = project.get("id", "").strip()
         if name and name in seen:
@@ -282,7 +284,7 @@ def check() -> int:
     # gap where a page should be, and neither announces itself.
     concepts = blocks(fm, "extra.concepts")
     dossiers = blocks(fm, "extra.dossier")
-    claimed: "dict[str, str]" = {}
+    claimed: dict[str, str] = {}
     for i, doc in enumerate(dossiers, 1):
         slug = doc.get("id", "").strip()
         where = doc.get("concept", "").strip()

@@ -126,7 +126,7 @@ def accept(path: Path) -> int:
     return pages_in(path)
 
 
-def render(path: Path, slug: str, into: Path = CONTENT) -> "list[Path]":
+def render(path: Path, slug: str, into: Path = CONTENT) -> list[Path]:
     """Pages to JPEG. The last and strongest check: a file that will not
     rasterise is not a document, whatever its header says."""
     if not SLUG.match(slug):
@@ -172,7 +172,7 @@ def render(path: Path, slug: str, into: Path = CONTENT) -> "list[Path]":
     return final
 
 
-def main(argv: "list[str]") -> int:
+def main(argv: list[str]) -> int:
     if len(argv) >= 3 and argv[1] == "--check":
         try:
             n = accept(Path(argv[2]))

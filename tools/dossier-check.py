@@ -44,7 +44,7 @@ pdfmake = _load("pdfmake", ROOT / "tools" / "pdfmake.py")
 Rejected = dossier.Rejected
 
 passed = 0
-failed: "list[str]" = []
+failed: list[str] = []
 
 
 def refuses(name: str, data: bytes, expect: str) -> None:

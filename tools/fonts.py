@@ -196,7 +196,7 @@ def family(which: str) -> str:
     return first
 
 
-def installed() -> "dict[str, bytes]":
+def installed() -> dict[str, bytes]:
     """The faces that are present AND pass their own check."""
     out = {}
     for slot, (name, _which, _weight, _what) in SLOTS.items():
@@ -318,7 +318,7 @@ def malformed(css: str) -> str:
     return ""
 
 
-def main(argv: "list[str]") -> int:
+def main(argv: list[str]) -> int:
     try:
         made = build()
     except Rejected as no:

@@ -134,7 +134,7 @@ def _top_level_keys(body: str) -> "set[str]":
 def routes_sent(page: str) -> "dict[str, set[str]]":
     """Each route the panel posts to, and the keys it puts in the body."""
     page = _no_comments(page)
-    found: "dict[str, set[str]]" = {}
+    found: dict[str, set[str]] = {}
     for call in re.finditer(r'(?:send|post)\("/([a-z-]+)",\s*', page):
         route = call.group(1)
         body = _object_after(page, call.end())
@@ -193,7 +193,7 @@ def without_portfolio(page: str) -> str:
 
 
 def main() -> int:
-    bad: "list[str]" = []
+    bad: list[str] = []
     # Counted as they run, never written down. The number at the end was
     # a literal, and a literal goes stale the first time a check is
     # added without anyone remembering to raise it — so the line said 58

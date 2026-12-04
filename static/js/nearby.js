@@ -36,4 +36,3 @@ export function within(items, top, height, reach = 2) {
         .sort((a, b) => a.away - b.away)
         .map((it) => it.url);
 }
-//# sourceMappingURL=nearby.js.map

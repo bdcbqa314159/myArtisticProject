@@ -923,7 +923,7 @@ def check_horizon_ceiling(chrome: str, out: Path, url: str) -> "list[str]":
     found = re.search(r"PATCH ([^<]*)", said)
     if not found:
         return ["horizon: the probe returned no verdict"]
-    seen: "dict[str, dict[str, str]]" = {}
+    seen: dict[str, dict[str, str]] = {}
     bad = []
     for word in found.group(1).split():
         width, _, rest = word.partition(":")
@@ -1384,7 +1384,7 @@ def check_patchwork(chrome: str, out: Path, url: str) -> "list[str]":
     # Two readings per width now — the open patchwork, and the main
     # picture one level further in — each written as `WIDTH:key=value…`.
     # Merged by width so the assertions below can be read as one set.
-    seen: "dict[str, dict[str, str]]" = {}
+    seen: dict[str, dict[str, str]] = {}
     for word in found.group(1).split():
         width, _, rest = word.partition(":")
         if "=" not in rest:
@@ -1768,7 +1768,9 @@ def check_gallery(html: str) -> "list[str]":
     if lights != 5:
         bad.append(f"gallery: 5 projects in the focus, {lights} light(s) "
                    "inviting a tap")
-    if re.search(r'<figure class=["\']?patch["\']?>(?:(?!</figure>).)*class=["\']?look', html, re.S):
+    patch_with_a_look = (r'<figure class=["\']?patch["\']?>'
+                         r'(?:(?!</figure>).)*class=["\']?look')
+    if re.search(patch_with_a_look, html, re.S):
         bad.append("gallery: the light is back on the card, where the next "
                    "move is already obvious — it belongs in the focus")
     if IN_CHIP.search(html):

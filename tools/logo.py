@@ -69,7 +69,7 @@ class Rejected(Exception):
     """The file was not accepted, and nothing was written."""
 
 
-def png_size(raw: bytes) -> "tuple[int, int]":
+def png_size(raw: bytes) -> tuple[int, int]:
     """The dimensions, from a PNG that is really a PNG.
 
     Every chunk is walked and every checksum verified. That is not
@@ -225,7 +225,7 @@ def accept(slot: str, raw: bytes) -> str:
     return f"{name} in place for {what} ({told})"
 
 
-def installed() -> "dict[str, bytes]":
+def installed() -> dict[str, bytes]:
     """The marks that are present AND pass their own check.
 
     A file that is there but wrong is reported as absent, with the

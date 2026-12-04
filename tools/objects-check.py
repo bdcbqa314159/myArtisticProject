@@ -219,7 +219,7 @@ def run(page: str, tmp: Path) -> "tuple[int, str]":
 
 
 def main() -> int:
-    bad: "list[str]" = []
+    bad: list[str] = []
 
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
