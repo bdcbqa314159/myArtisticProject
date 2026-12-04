@@ -145,6 +145,23 @@ geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=()"
 # names every file it serves; anything else is nobody's business.
 Options -Indexes
 
+# NO `.git`, AND THIS IS NOT HYPOTHETICAL. OVH's Git integration deploys
+# by CLONING a branch into the site's root folder, which leaves `.git`
+# sitting there beside `index.html`. An exposed `.git` is not a curiosity:
+# the objects under it are enough to reconstruct the repository, and there
+# are off-the-shelf tools that do exactly that from a URL.
+#
+# `FilesMatch` is not enough on its own — it matches a file's own name, and
+# the interesting paths are `.git/objects/ab/cdef…`, whose last segment has
+# no dot in it at all. So the directory is refused by path as well.
+RedirectMatch 404 "/\\.git(/|$)"
+
+# And every other dotfile, at any depth. Measured against the build: the
+# only one it produces is this file, which Apache reads and never serves.
+<FilesMatch "^\\.">
+  Require all denied
+</FilesMatch>
+
 # Formats this site never serves, refused at the server for the case
 # where one reaches the host by a route the build never saw. A dossier
 # is published as page images and never as the PDF, by design.
