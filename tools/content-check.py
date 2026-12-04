@@ -330,7 +330,13 @@ def main() -> int:
     # be pasted in, which is this one.
     ids = ROOT / "_ref" / "identifiers.txt"
     if not ids.exists():
-        print("  (no _ref/identifiers.txt — brand tripwire not armed here)")
+        # Says what to do, not only that it is absent. On a new site this
+        # is the one setup step a copy cannot inherit — `_ref/` is
+        # gitignored, so it does not travel — and a fresh copy went
+        # through all of section B with this check never running once.
+        print("  (brand tripwire NOT ARMED: no _ref/identifiers.txt. Correct "
+              "in CI;\n   on a working machine write their protected terms "
+              "there, one per line.\n   LAUNCH.md B8.)")
     else:
         terms = [
             line.strip()

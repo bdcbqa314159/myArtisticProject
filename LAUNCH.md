@@ -38,6 +38,16 @@ material.
 | B5 | Their mark | `python3 tools/logo.py` | it refuses a file that is not what it claims to be — read the message |
 | B6 | The French page | `python3 tools/fr-check.py --scaffold`, then translate | `tools/translate.py` drafts it; a draft is not a translation |
 | B7 | The contact card | `python3 tools/vcard.py` | needs the address from C2 |
+| B8 | **Arm the brand tripwire** | write their protected terms into `_ref/identifiers.txt`, one per line | `python3 tools/content-check.py` stops saying "not armed here" |
+
+B8 is the step a copy cannot inherit, and the reason is the point: `_ref/` is
+gitignored, because a file listing the names it guards would be the leak it
+exists to prevent. So it does not travel, and the check stands down wherever
+it is absent — correctly in CI, and silently on the one machine where a real
+name is about to be pasted in.
+
+Found by doing A2 rather than by reading: a fresh copy went through all of
+section B and the protected-terms check never ran once.
 
 ---
 
