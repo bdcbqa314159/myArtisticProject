@@ -149,7 +149,7 @@ def front_matter() -> str:
     return parts[1] if len(parts) >= 3 else ""
 
 
-def blocks(fm: str, array: str):
+def blocks(fm: str, array: str) -> "list[dict[str, str]]":
     """Every [[array]] block, as a list of {field: raw value}."""
     found = []
     for body in re.findall(rf"\[\[{re.escape(array)}\]\](.*?)(?=\n\[\[|\n# ----|\Z)", fm, re.S):
@@ -282,7 +282,7 @@ def check() -> int:
     # gap where a page should be, and neither announces itself.
     concepts = blocks(fm, "extra.concepts")
     dossiers = blocks(fm, "extra.dossier")
-    claimed: "dict[str, int]" = {}
+    claimed: "dict[str, str]" = {}
     for i, doc in enumerate(dossiers, 1):
         slug = doc.get("id", "").strip()
         where = doc.get("concept", "").strip()

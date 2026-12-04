@@ -76,9 +76,15 @@ files = ["tools"]
 # Nothing here ships as a library and nothing has stubs — the question
 # worth asking is whether this code is consistent with itself.
 ignore_missing_imports = true
-# Honest about where it stands: these are the defaults plus nothing.
-# The code carries return annotations on 247 of 270 functions, so the
-# ratchet to `disallow_untyped_defs` is close — but it is a separate
-# decision and a separate commit.
+# EVERY function is annotated, and it is enforced rather than hoped for.
+# When this file first arrived the code carried return annotations on 275
+# of 299 functions, which made them documentation: 24 gaps meant mypy
+# inferred `Any` across them and checked nothing on the other side.
+#
+# Turning it on cost 21 annotations and found one real inconsistency —
+# `claimed` was declared `dict[str, int]` and assigned a string. That
+# annotation was mine, written three commits earlier, and nothing could
+# have noticed it while the switch was off.
+disallow_untyped_defs = true
 warn_unused_ignores = true
 warn_redundant_casts = true

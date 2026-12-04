@@ -85,7 +85,7 @@ SOURCES = ("config.toml", "content", "templates", "static", "tools",
 KEEP = {"public", "processed_images"}
 
 
-def ignored(_dir, names):
+def ignored(_dir: str, names: "list[str]") -> "list[str]":
     return [n for n in names if n in KEEP or n == ".DS_Store" or n.endswith(".map")]
 
 

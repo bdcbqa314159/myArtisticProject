@@ -43,6 +43,7 @@ import threading
 import time
 import urllib.parse
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 PROBES = ROOT / "tools" / "probes"
@@ -92,13 +93,13 @@ def a_phone() -> "tuple[str, str] | None":
 
 def serve(folder: Path, said: "list[str]") -> socketserver.TCPServer:
     class Handler(http.server.SimpleHTTPRequestHandler):
-        def __init__(self, *a, **k):
+        def __init__(self, *a: Any, **k: Any) -> None:
             super().__init__(*a, directory=str(folder), **k)
 
-        def log_message(self, *a):          # noqa: A003 - quiet
+        def log_message(self, *a: Any) -> None:   # noqa: A003 - quiet
             pass
 
-        def do_GET(self):                   # noqa: N802 - the stdlib's name
+        def do_GET(self) -> None:           # noqa: N802 - the stdlib name
             if self.path.startswith("/verdict?"):
                 q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                 said.append(q.get("s", [""])[0])

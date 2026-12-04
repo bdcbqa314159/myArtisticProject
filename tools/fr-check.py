@@ -34,6 +34,7 @@ than blanked, because translating them would break the page.
 import re
 import sys
 from pathlib import Path
+from typing import Callable, Iterator
 
 ROOT = Path(__file__).resolve().parent.parent
 EN = ROOT / "content" / "_index.md"
@@ -81,7 +82,7 @@ def quoted(raw: str) -> "str | None":
     return found.group(1) if found else None
 
 
-def assignments(fm: str):
+def assignments(fm: str) -> "Iterator[tuple[str, str, str, int, int]]":
     """Every assignment, with its COMPLETE value — lists included.
 
     Line-by-line is not enough and the first version of this file proved
@@ -131,7 +132,7 @@ def assignments(fm: str):
 STRING = re.compile(r'(?:([a-z_]+)\s*=\s*)?"((?:[^"\\]|\\.)*)"')
 
 
-def strings_in(raw: str):
+def strings_in(raw: str) -> "Iterator[tuple[str, str, re.Match[str]]]":
     """Each quoted string in a value, with the key that introduced it."""
     for found in STRING.finditer(raw):
         yield found.group(1), found.group(2), found
@@ -144,7 +145,8 @@ def is_list(raw: str) -> bool:
 TABLE = re.compile(r"\{[^}]*\}")
 
 
-def list_entries(key: str, name: str, raw: str):
+def list_entries(key: str, name: str,
+                 raw: str) -> "Iterator[tuple[str, str, str]]":
     """Each string in a list, with a stable key.
 
     Two shapes, and they index differently. A list of inline tables —
@@ -181,7 +183,8 @@ def fields(fm: str) -> "dict[str, tuple[str, str]]":
     return out
 
 
-def rebuild_list(key: str, name: str, raw: str, pick) -> str:
+def rebuild_list(key: str, name: str, raw: str,
+                 pick: "Callable[[str, str, str], str]") -> str:
     """The same list, with each string replaced by `pick`."""
     if "{" in raw:
         groups = iter(range(len(TABLE.findall(raw))))

@@ -81,7 +81,7 @@ class StandIn(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(out)
 
-    def log_message(self, *a) -> None:
+    def log_message(self, *a: Any) -> None:
         pass
 
 

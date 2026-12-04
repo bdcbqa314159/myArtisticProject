@@ -32,6 +32,7 @@ import sys
 import tempfile
 import threading
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -2107,7 +2108,7 @@ def main() -> int:
             print(build.stderr[-800:])
             return 1
 
-        def handler(*a, **k):
+        def handler(*a: Any, **k: Any) -> http.server.SimpleHTTPRequestHandler:
             return http.server.SimpleHTTPRequestHandler(
                 *a, directory=str(out), **k)
 

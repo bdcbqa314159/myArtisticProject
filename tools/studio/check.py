@@ -21,6 +21,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from typing import Callable
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -205,7 +206,8 @@ def main() -> int:
         if not condition:
             bad.append(what)
 
-    def saying(call, fragment: str, what: str) -> None:
+    def saying(call: "Callable[..., object]", fragment: str,
+               what: str) -> None:
         """Refused, AND for the stated reason.
 
         Several of these guards are doubled: remove the early, friendly
@@ -228,7 +230,7 @@ def main() -> int:
             return
         bad.append(what)
 
-    def refuses(call, what: str) -> None:
+    def refuses(call: "Callable[..., object]", what: str) -> None:
         nonlocal points
         points += 1
         try:

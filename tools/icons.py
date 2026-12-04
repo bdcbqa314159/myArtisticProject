@@ -20,6 +20,7 @@ import struct
 import sys
 import zlib
 from pathlib import Path
+from typing import Callable, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from logo import installed  # noqa: E402
@@ -27,9 +28,15 @@ from logo import installed  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "static"
 
+# A colour is three bytes, and a pixel function answers "what colour is
+# this point?" — which is the whole drawing model here: no canvas, no
+# library, one function sampled over a grid.
+Colour = Tuple[int, int, int]
+Pixel = Callable[[int, int], Colour]
+
 # The palette, from site.css. Light ground, ink mark.
-PAPER = (0xF4, 0xF5, 0xF7)
-INK = (0x14, 0x17, 0x1C)
+PAPER: Colour = (0xF4, 0xF5, 0xF7)
+INK: Colour = (0x14, 0x17, 0x1C)
 
 
 def chunk(kind: bytes, data: bytes) -> bytes:
@@ -42,7 +49,7 @@ def chunk(kind: bytes, data: bytes) -> bytes:
     )
 
 
-def png(path: Path, w: int, h: int, pixel) -> None:
+def png(path: Path, w: int, h: int, pixel: "Pixel") -> None:
     """Write an RGB PNG. `pixel(x, y)` returns an (r, g, b) tuple."""
     rows = bytearray()
     for y in range(h):
@@ -58,10 +65,15 @@ def png(path: Path, w: int, h: int, pixel) -> None:
     )
 
 
-def mix(a, b, t: float):
+def mix(a: "Colour", b: "Colour", t: float) -> "Colour":
     """Blend two colours. `t` is how much of `b`, clamped."""
     t = 0.0 if t < 0 else 1.0 if t > 1 else t
-    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+    # Spelled out rather than built by a comprehension: a generator gives
+    # `tuple[int, ...]`, which is a tuple of unknown length, and a colour
+    # is exactly three.
+    return (round(a[0] + (b[0] - a[0]) * t),
+            round(a[1] + (b[1] - a[1]) * t),
+            round(a[2] + (b[2] - a[2]) * t))
 
 
 def coverage(d: float, edge: float) -> float:
@@ -72,7 +84,7 @@ def coverage(d: float, edge: float) -> float:
     return 0.5 - d / edge
 
 
-def mark(w: int, h: int, scale: float):
+def mark(w: int, h: int, scale: float) -> "Pixel":
     """A ring with a point on it. Returns a pixel function.
 
     `scale` is the ring's radius as a fraction of the shorter side, so
@@ -87,7 +99,7 @@ def mark(w: int, h: int, scale: float):
     px, py = cx, cy - r
     aa = 1.2                                  # edge softness, in pixels
 
-    def pixel(x: int, y: int):
+    def pixel(x: int, y: int) -> "Colour":
         sx, sy = x + 0.5, y + 0.5
         out = PAPER
 

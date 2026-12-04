@@ -19,6 +19,7 @@ import struct
 import sys
 import tempfile
 from pathlib import Path
+from typing import Callable
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -36,7 +37,7 @@ def ok(condition: bool, what: str) -> None:
         bad.append(what)
 
 
-def refused(call, fragment: str, what: str) -> None:
+def refused(call: "Callable[..., object]", fragment: str, what: str) -> None:
     """Refused, AND for a reason that names what to do instead."""
     global checks
     checks += 1
