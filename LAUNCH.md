@@ -103,8 +103,8 @@ Domain restriction, the one mitigation that would make a published key dull to
 abuse, is a Web3Forms Pro feature. What the free plan does refuse is a
 server-side POST — `403`, measured — so abuse needs a real browser. The
 honeypot and the timing trap stop bots driving the form; nothing stops a
-request aimed straight at the endpoint, which is why D2 ends by porting
-`injection-probe.sh`.
+request aimed straight at the endpoint. See D2 for the one test that reaches
+them.
 
 ---
 
@@ -116,9 +116,52 @@ so out loud rather than assuming.
 | | what | why no machine | done when |
 |---|---|---|---|
 | D1 | The phone pass | the simulator has no toolbar that appears on a drag, and that strip is where a week went | land, scroll, open a reference, open a project, drag the bar in and out. Nothing shrinks, nothing shows behind |
-| D2 | The contact form actually delivering | there has never been a key, so **submission is unverified** — not "probably fine". The page's own policy also blocked the request for three weeks and no check noticed; that one is fixed and now checked, this one still needs a person | a real message arrives. Then port `tools/injection-probe.sh` from myBureau, which tests the backend rather than the form |
+| D2 | The contact form actually delivering | there has never been a key, so **submission is unverified** — not "probably fine". The page's own policy also blocked the request for three weeks and no check noticed; that one is fixed and now checked, this one still needs a person | a real message arrives, and the header-injection probe below comes back clean |
 | D3 | A screen-reader pass | needs a person using one | a person has done it |
 | D4 | The client's own eyes | it is their site | they say so |
+
+### D2 — the header-injection probe, and why it is not a script
+
+This used to say "port `tools/injection-probe.sh` from myBureau". **That
+instruction was wrong, and it was quoted three times before anyone opened the
+file.** The script exists there, and its own header says why it is useless
+here:
+
+> WEB3FORMS REFUSES THIS. Every request from curl comes back 403 … Tested
+> with a browser User-Agent, with a matching Origin, with a Referer, and
+> with all three. All 403. That is a real defence against the cheap attack —
+> and it also means THIS SCRIPT CANNOT TEST THEM.
+
+Which is the same `403` measured from this repository. The refusal is good
+news — the cheap attack does not work — and it is exactly why a shell script
+cannot perform this test. **Only the page's own origin can reach them.**
+
+So: open the live site, open the contact window, open the browser console,
+and run this. It bypasses every check this project makes, which is the point
+— it tests *their* handling, not ours.
+
+```js
+fetch("https://api.web3forms.com/submit", {
+  method: "POST",
+  body: new URLSearchParams({
+    access_key: document.querySelector('[name="access_key"]').value,
+    email: "probe@example.com\nBcc: should-not-exist@example.net",
+    subject: "PROBE header injection",
+    message: "If the received headers carry a Bcc, this backend is unsafe.",
+  }),
+}).then((r) => r.json()).then(console.log);
+```
+
+Then read the raw source of what arrives — in Gmail, ⋯ → *Show original*. **A
+`Bcc:` header nobody wrote means the backend does not escape newlines, and is
+unsafe.** No such header means it does.
+
+Every address above is under `example.com` / `example.net`, which RFC 2606
+reserves for documentation: nothing can be delivered to them.
+
+And the honest limit, worth keeping in view: all of our own validation runs in
+the visitor's browser. An attacker never touches the form. That validation is
+the sign on the door; the lock is whatever validates on the receiving side.
 
 ---
 
